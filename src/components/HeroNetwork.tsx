@@ -123,7 +123,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       else
         nodeSel.select("circle").attr("r", (d) => (d.waiting ? 14 : d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
           .style("stroke", (d) => (d.hub ? color(d.group) : null));
-      nodeSel.select("title").text((d) => (d.waiting ? `${d.label} · waiting for its first Hero` : d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
+      nodeSel.select("title").text((d) => banner ? "" : (d.waiting ? `${d.label} · waiting for its first Hero` : d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
       labelSel = gT.selectAll<SVGTextElement, N>("text").data(banner ? [] : s.nodes.filter((d) => d.hub), (d) => d.id).join("text")
         .attr("text-anchor", "middle").attr("class", (d) => (d.waiting ? "wl" : null)).text((d) => d.label);
       sim.nodes(s.nodes);
@@ -131,9 +131,69 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       tune();
     };
 
+    // ---- banner hover: the cluster under the pointer eases in (zooms a little), the rest fade, and its name rises in
+    let hov: string | null = null, z = 0, anim: d3.Timer | null = null;
+    const tip = svg.append("g").attr("class", "ctip").style("pointer-events", "none").style("opacity", 0);
+    const tipName = tip.append("text").attr("class", "cn").attr("text-anchor", "middle");
+    const tipSub = tip.append("text").attr("class", "cs").attr("text-anchor", "middle").attr("dy", 18);
+    let near: N | null = null;
+    const centre = (g: string) => {
+      const m = s.nodes.filter((n) => n.group === g);
+      return [d3.mean(m, (n) => n.x!) ?? 0, d3.mean(m, (n) => n.y!) ?? 0, m] as const;
+    };
+    const render = () => {
+      const k = 1 + 0.28 * z;
+      const [cx, cy, mem] = hov ? centre(hov) : [0, 0, [] as N[]];
+      const P = (d: N): [number, number] => (hov && d.group === hov ? [cx + (d.x! - cx) * k, cy + (d.y! - cy) * k] : [d.x!, d.y!]);
+      linkSel.attr("x1", (d) => P(d.source as N)[0]).attr("y1", (d) => P(d.source as N)[1]).attr("x2", (d) => P(d.target as N)[0]).attr("y2", (d) => P(d.target as N)[1])
+        .style("opacity", (d) => (hov && (d.source as N).group !== hov ? 1 - 0.75 * z : 1));
+      nodeSel.attr("transform", (d) => `translate(${P(d)})`).style("opacity", (d) => (hov && d.group !== hov ? 1 - 0.7 * z : 1));
+      nodeSel.select("circle").attr("r", (d) => (hov && d.group === hov ? 5 + 2 * z + (d === near ? 2 * z : 0) : 5));
+      if (hov && mem.length) {
+        const top = d3.min(mem, (n) => P(n)[1])! - 34 - 8 * (1 - z);
+        tip.attr("transform", `translate(${cx},${top})`).style("opacity", z);
+      } else tip.style("opacity", z);
+    };
+    const ease = (to: number) => {
+      anim?.stop();
+      const from = z, t0 = performance.now(), dur = 380;
+      anim = d3.timer(() => {
+        const t = Math.min(1, (performance.now() - t0) / dur);
+        z = from + (to - from) * (to > from ? d3.easeCubicOut(t) : d3.easeCubicIn(t));
+        if (to === 0 && t === 1) hov = null;
+        render();
+        if (t === 1) anim!.stop();
+      });
+    };
+    const setHover = (g: string | null, n: N | null) => {
+      const changedNear = n !== near;
+      near = n;
+      if (g && g !== hov) {
+        hov = g; z = Math.min(z, 0.15);
+        const cnt = s.nodes.filter((m) => !m.hub && m.group === g).length;
+        tipName.text(g);
+        tipSub.text(cnt === 1 ? "1 Hero" : `${cnt} Heroes`);
+        ease(1);
+      } else if (!g && hov) ease(0);
+      if (g && n && !n.hub) tipSub.text(n.label);
+      else if (g && changedNear) { const cnt = s.nodes.filter((m) => !m.hub && m.group === g).length; tipSub.text(cnt === 1 ? "1 Hero" : `${cnt} Heroes`); }
+      if (changedNear) render();
+    };
+    if (banner) {
+      svg.on("pointermove", (e) => {
+        const [px, py] = d3.pointer(e);
+        let best: N | null = null, bd = Infinity;
+        for (const n of s.nodes) { const dd = (n.x! - px) ** 2 + (n.y! - py) ** 2; if (dd < bd) { bd = dd; best = n; } }
+        const reach = hov && best && best.group === hov ? 70 : 42; // a little sticky once a cluster is open
+        if (best && bd < reach * reach) setHover(best.group, bd < 144 ? best : null);
+        else setHover(null, null);
+      }).on("pointerleave", () => setHover(null, null));
+    }
+
     sim.on("tick", () => {
       const mx = W / 2 - 16, my = H / 2 - 16;
       for (const d of s.nodes) { d.x = Math.max(-mx, Math.min(mx, d.x ?? 0)); d.y = Math.max(-my + 18, Math.min(my, d.y ?? 0)); }
+      if (banner) return render();
       linkSel.attr("x1", (d) => (d.source as N).x!).attr("y1", (d) => (d.source as N).y!).attr("x2", (d) => (d.target as N).x!).attr("y2", (d) => (d.target as N).y!);
       nodeSel.attr("transform", (d) => `translate(${d.x},${d.y})`);
       labelSel.attr("x", (d) => d.x!).attr("y", (d) => (d.waiting ? d.y! + 30 : d.y! - 16));
@@ -141,7 +201,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
 
     const ro = new ResizeObserver(tune);
     ro.observe(el);
-    return () => { ro.disconnect(); sim.stop(); svg.remove(); };
+    return () => { ro.disconnect(); sim.stop(); anim?.stop(); svg.remove(); };
   }, []);
 
   // merge data into the graph

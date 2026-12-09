@@ -296,3 +296,6 @@ footer.foot-band b { color: #fff; }
 .fig.banner line { stroke: #999; stroke-opacity: 0.6; stroke-width: 1; }
 .fig.banner g { cursor: grab; }
 .hpb-leg { margin: 0; }
+/* banner hover label: the island's name rises in over its cluster */
+.fig.banner .ctip .cn { fill: #fff; font-weight: 800; font-size: 17px; paint-order: stroke; stroke: #1b2430; stroke-width: 5px; stroke-linejoin: round; }
+.fig.banner .ctip .cs { fill: #b9c3cf; font-weight: 600; font-size: 12.5px; paint-order: stroke; stroke: #1b2430; stroke-width: 4px; stroke-linejoin: round; }
