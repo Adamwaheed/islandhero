@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import HeroNetwork from "@/components/HeroNetwork";
 import JoinHero from "@/components/JoinHero";
 import { listAreaOptions } from "@/lib/db";
-import { heroStats, networkData, waitingPlaces } from "@/lib/queries";
+import { heroStats, networkData } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ export default function HeroPage() {
       {/* 1. The banner: the live Hero network, full width, with the invitation on top */}
       <section className="hpb" aria-label="Every Hero on IslandHero, grouped by island">
         <div className="hpb-graph">
-          <HeroNetwork initial={networkData()} variant="banner" waiting={waitingPlaces(4)} />
+          <HeroNetwork initial={networkData()} variant="banner" />
         </div>
         <div className="wrap hpb-in">
           <p className="hpb-kicker">Island Heroes · live network</p>
@@ -72,11 +72,7 @@ export default function HeroPage() {
             <li><b className="hot">{fmt(Math.max(0, s.totalPlaces - s.places))}</b> places waiting for a first Hero</li>
           </ul>
         </div>
-        <div className="hpb-leg" aria-hidden="true">
-          <span><i className="d-hero" />Hero</span>
-          <span><i className="d-alert" />Alerted just now</span>
-          <span><i className="d-wait" />Waiting for its first Hero</span>
-        </div>
+        <p className="hpb-leg">Each cluster is an island or resort · hover a dot for the Hero&apos;s name</p>
       </section>
 
       {/* 2. What helping looks like */}

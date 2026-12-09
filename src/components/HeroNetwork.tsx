@@ -60,6 +60,8 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       return [(fx - 0.5) * W, ((r + 0.5) / rows - 0.5) * (H - 40) + 14];
     };
 
+    // d3's default link strength: 1 / min(degree of either end)
+    const count = (n: N) => Math.max(1, s.links.filter((l) => l.source === n || l.target === n || (l.source as N).id === n.id || (l.target as N).id === n.id).length);
     const sim = d3.forceSimulation<N, L>()
       .force("link", d3.forceLink<N, L>().id((d) => d.id))
       .force("charge", d3.forceManyBody<N>().distanceMax(140))
@@ -72,6 +74,19 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       const r = el.getBoundingClientRect();
       W = r.width; H = r.height;
       svg.attr("viewBox", [-W / 2, -H / 2, W, H].join(" "));
+      if (banner) {
+        // Observable's "disjoint force-directed graph": default link and charge forces, and forceX/forceY pulling every
+        // component toward one centre so the separate clusters float together. On a wide screen that centre sits to
+        // the right of the headline.
+        const cx = W >= 900 ? W * 0.22 : 0;
+        (sim.force("link") as d3.ForceLink<N, L>).distance(30).strength((l) => 1 / Math.min(count(l.source as N), count(l.target as N)));
+        (sim.force("charge") as d3.ForceManyBody<N>).strength(-30).distanceMax(Infinity);
+        (sim.force("collide") as d3.ForceCollide<N>).radius(0);
+        (sim.force("x") as d3.ForceX<N>).x(cx).strength(0.1);
+        (sim.force("y") as d3.ForceY<N>).y(0).strength(0.1);
+        sim.alpha(0.6).restart();
+        return;
+      }
       const S = Math.max(0.6, Math.min(1, W / 680));
       (sim.force("link") as d3.ForceLink<N, L>).distance((l) => ((l.target as N).hub || (l.source as N).hub ? 34 : 26) * S).strength(0.9);
       (sim.force("charge") as d3.ForceManyBody<N>).strength((d) => (d.hub ? -260 : -45) * S * S);
@@ -102,10 +117,14 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       nodeSel
         .attr("class", (d) => [d.hub ? "hub" : "", d.waiting ? "waiting" : "", !d.hub && !d.linked ? "unlinked" : "", d.helping ? "helping" : "",
           !d.helping && d.alertedAt && nowMs - d.alertedAt < 60000 ? "alert" : "", d.id === `h${me.current}` && !d.helping ? "me" : ""].join(" "));
-      nodeSel.select("circle").attr("r", (d) => (d.waiting ? 14 : d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
-        .style("stroke", (d) => (d.hub ? color(d.group) : null));
+      if (banner)
+        // as in the sample: every node a small dot coloured by its group, with a white ring
+        nodeSel.select("circle").attr("r", 5).style("fill", (d) => color(d.group)).style("stroke", "#fff").style("stroke-width", 1.5);
+      else
+        nodeSel.select("circle").attr("r", (d) => (d.waiting ? 14 : d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
+          .style("stroke", (d) => (d.hub ? color(d.group) : null));
       nodeSel.select("title").text((d) => (d.waiting ? `${d.label} · waiting for its first Hero` : d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
-      labelSel = gT.selectAll<SVGTextElement, N>("text").data(s.nodes.filter((d) => d.hub), (d) => d.id).join("text")
+      labelSel = gT.selectAll<SVGTextElement, N>("text").data(banner ? [] : s.nodes.filter((d) => d.hub), (d) => d.id).join("text")
         .attr("text-anchor", "middle").attr("class", (d) => (d.waiting ? "wl" : null)).text((d) => d.label);
       sim.nodes(s.nodes);
       (sim.force("link") as d3.ForceLink<N, L>).links(s.links);
@@ -134,7 +153,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       const n: N = { id: `a:${a}`, hub: true, group: a, label: a };
       s.nodes.push(n); s.byId.set(n.id, n);
     }
-    for (const a of waiting) {
+    for (const a of banner ? [] : waiting) {
       if (data.areas.includes(a) || s.byId.has(`a:${a}`)) continue;
       const n: N = { id: `a:${a}`, hub: true, waiting: true, group: a, label: a };
       s.nodes.push(n); s.byId.set(n.id, n);
@@ -157,7 +176,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
   }, [data, waiting]);
 
   if (banner)
-    return <div className="fig banner" ref={box} aria-label="Every Hero, grouped by island; drag a dot to move it. Dashed rings are places waiting for their first Hero." />;
+    return <div className="fig banner" ref={box} aria-label="Every Hero as a dot, one cluster per island; hover a dot for its name, drag it to move it." />;
 
   return (
     <div className="cl">

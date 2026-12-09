@@ -292,3 +292,7 @@ footer.foot-band b { color: #fff; }
   .hpb-ghost { display: none; }
   .hpb-leg { position: static; padding: 0 max(5vw, 16px) 20px; }
 }
+/* banner graph styled like the d3 disjoint force-directed sample */
+.fig.banner line { stroke: #999; stroke-opacity: 0.6; stroke-width: 1; }
+.fig.banner g { cursor: grab; }
+.hpb-leg { margin: 0; }
