@@ -1,11 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { NEEDS, PLACE_MAX, URGENCIES } from "@/lib/details";
 import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
 import { useT } from "./Lang";
 import OtpInput from "./OtpInput";
 import RequestStatus from "./RequestStatus";
+
+/** Category buttons, in the order people under stress are most likely to need them. */
+const CAT_BUTTONS = ["Flood or fire", "Food & water", "Medical", "Transport", "Elderly care", "Power out", "Other"];
 
 export default function AskForm({ areas }: { areas: AreaOption[] }) {
   const t = useT();
@@ -13,6 +17,12 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
   const [text, setText] = useState("");
   const [area, setArea] = useState("");
   const [phone, setPhone] = useState("");
+  // optional details (see lib/details.ts)
+  const [category, setCategory] = useState("");
+  const [urgency, setUrgency] = useState("");
+  const [needs, setNeeds] = useState<string[]>([]);
+  const [place, setPlace] = useState("");
+  const details = { category: category || undefined, urgency: urgency || undefined, needs, place };
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [otpId, setOtpId] = useState("");
@@ -39,7 +49,7 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
     if (me) {
       // already verified on this device: post straight away
       try {
-        const r = await api<{ code: string }>("/api/requests", { text, area });
+        const r = await api<{ code: string }>("/api/requests", { text, area, ...details });
         setCode(r.code);
         setStep("live");
       } catch (e) {
@@ -52,7 +62,7 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
       return;
     }
     try {
-      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "request", text, area, phone });
+      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "request", text, area, phone, ...details });
       setOtpId(r.otpId);
       setDevCode(r.devCode);
       setStep("otp");
@@ -88,7 +98,7 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
         <div className="pane" style={{ paddingTop: 0 }}>
           <div className="row">
             <a className="btn ghost" href="/me">{t.ask.seeAll}</a>
-            <button className="btn ghost" onClick={() => { setText(""); setCode(""); setStep("form"); }}>{t.ask.newReq}</button>
+            <button className="btn ghost" onClick={() => { setText(""); setCode(""); setCategory(""); setUrgency(""); setNeeds([]); setPlace(""); setStep("form"); }}>{t.ask.newReq}</button>
           </div>
         </div>
       </div>
@@ -115,6 +125,17 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
 
   return (
     <div className="card strong">
+      <fieldset className="seg">
+        <legend className="lbl">{t.ask.catH} <span className="opt">{t.ask.optional}</span></legend>
+        <div className="chips">
+          {CAT_BUTTONS.map((c) => (
+            <button key={c} type="button" className="chip" aria-pressed={category === c}
+              onClick={() => setCategory(category === c ? "" : c)}>
+              {t.ask.catLabels[c]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <div className="seg">
         <label htmlFor="need">{t.ask.need}</label>
         <div className="need">
@@ -122,6 +143,37 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
             placeholder={t.ask.needPh} dir="auto" aria-describedby="need-hint" />
         </div>
         <p id="need-hint" className="vnote">{t.ask.needHint}</p>
+      </div>
+      <fieldset className="seg">
+        <legend className="lbl">{t.ask.urgH} <span className="opt">{t.ask.optional}</span></legend>
+        <div className="chips">
+          {URGENCIES.map((u) => (
+            <label key={u} className={`chip u-${u}`}>
+              <input type="radio" name="urgency" value={u} checked={urgency === u}
+                onChange={() => setUrgency(u)} onClick={() => urgency === u && setUrgency("")} />
+              {t.ask.urg[u]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="seg">
+        <legend className="lbl">{t.ask.withH} <span className="opt">{t.ask.optional}</span></legend>
+        <div className="chips">
+          {NEEDS.map((n) => (
+            <label key={n} className="chip">
+              <input type="checkbox" checked={needs.includes(n)}
+                onChange={(e) => setNeeds(e.target.checked ? [...needs, n] : needs.filter((x) => x !== n))} />
+              {t.ask.with[n]}
+            </label>
+          ))}
+        </div>
+        <p className="vnote">{t.ask.withHint}</p>
+      </fieldset>
+      <div className="seg">
+        <label htmlFor="place">{t.ask.placeH} <span className="opt">{t.ask.optional}</span></label>
+        <input id="place" maxLength={PLACE_MAX} value={place} onChange={(e) => setPlace(e.target.value)}
+          placeholder={t.ask.placePh} dir="auto" aria-describedby="place-hint" autoComplete="off" />
+        <p id="place-hint" className="vnote">🔒 {t.ask.placeHint}</p>
       </div>
       <div className="row2">
         <div className="seg">

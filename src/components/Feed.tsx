@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ago, api } from "@/lib/client";
+import { urgencyRank } from "@/lib/details";
 import type { PublicRequest } from "@/lib/queries";
 import { useT } from "./Lang";
 
@@ -8,7 +9,13 @@ function Card({ r }: { r: PublicRequest }) {
   const t = useT();
   return (
     <a className="rq" href={`/r/${r.code}`}>
-      <div className="m"><span className="cat">{t.cats[r.category] ?? r.category}</span><span className={`pill p-${r.status}`}>{t.status[r.status]}</span></div>
+      <div className="m">
+        <span className="cat">{t.cats[r.category] ?? r.category}</span>
+        <span className="pills">
+          {r.urgency && t.urgency[r.urgency] && r.status !== "done" && r.status !== "cancelled" && <span className={`pill urg-${r.urgency}`}>{t.urgency[r.urgency]}</span>}
+          <span className={`pill p-${r.status}`}>{t.status[r.status]}</span>
+        </span>
+      </div>
       <div className="t" dir="auto">{r.text}</div>
       <div className="m"><span><bdi>{r.area}</bdi> · {ago(r.createdAt, t)}</span><span>{r.hero ? <bdi>{r.hero}</bdi> : t.common.phoneHidden}</span></div>
     </a>
@@ -25,8 +32,9 @@ export default function Feed({ initial }: { initial: PublicRequest[] }) {
   }, []);
 
   if (!list.length) return <p className="muted">{t.feed.empty}</p>;
-  // waiting for a Hero first, then those with a Hero on the way; newest first within each
-  const live = list.filter((r) => r.status === "open").concat(list.filter((r) => r.status === "accepted"));
+  // waiting for a Hero first (most urgent first), then those with a Hero on the way; newest first within each
+  const byUrgency = (a: PublicRequest, b: PublicRequest) => urgencyRank(a.urgency) - urgencyRank(b.urgency) || b.createdAt - a.createdAt;
+  const live = list.filter((r) => r.status === "open").sort(byUrgency).concat(list.filter((r) => r.status === "accepted"));
   const finished = list.filter((r) => r.status === "done" || r.status === "cancelled");
   return (
     <>

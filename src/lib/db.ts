@@ -12,7 +12,7 @@ export type RequestRow = {
   code: string;
   text: string;
   category: string;
-  category_by: "ai" | "keywords";
+  category_by: "ai" | "keywords" | "person";
   area: string;
   phone: string;
   status: "open" | "accepted" | "done" | "cancelled";
@@ -20,6 +20,12 @@ export type RequestRow = {
   created_at: number;
   accepted_at: number | null;
   done_at: number | null;
+  /** "now" | "hours" | "today", or null when the person didn't say */
+  urgency: string | null;
+  /** who is with them, comma-separated (children,elderly,disabled,unwell); Telegram only */
+  needs: string;
+  /** house or landmark; sent only to the Hero who accepts */
+  place: string;
 };
 
 export type HeroRow = {
@@ -140,6 +146,10 @@ function migrate(conn: Database.Database) {
   if (!otpCols.includes("net")) conn.exec("ALTER TABLE otps ADD COLUMN net TEXT NOT NULL DEFAULT ''");
   conn.exec("CREATE INDEX IF NOT EXISTS otps_ip ON otps(ip, created_at); CREATE INDEX IF NOT EXISTS otps_net ON otps(net, created_at);");
   const areaCols = (conn.prepare("PRAGMA table_info(areas)").all() as { name: string }[]).map((c) => c.name);
+  const reqCols = (conn.prepare("PRAGMA table_info(requests)").all() as { name: string }[]).map((c) => c.name);
+  if (!reqCols.includes("urgency")) conn.exec("ALTER TABLE requests ADD COLUMN urgency TEXT");
+  if (!reqCols.includes("needs")) conn.exec("ALTER TABLE requests ADD COLUMN needs TEXT NOT NULL DEFAULT ''");
+  if (!reqCols.includes("place")) conn.exec("ALTER TABLE requests ADD COLUMN place TEXT NOT NULL DEFAULT ''");
   if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");
   if (!areaCols.includes("atoll")) conn.exec("ALTER TABLE areas ADD COLUMN atoll TEXT NOT NULL DEFAULT ''");
   if (!areaCols.includes("keywords")) conn.exec("ALTER TABLE areas ADD COLUMN keywords TEXT NOT NULL DEFAULT ''");

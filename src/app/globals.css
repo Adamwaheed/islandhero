@@ -366,3 +366,22 @@ footer.foot-band b { color: #fff; }
 :root:lang(dv) .logo { font-family: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif; }
 /* arrows that point "forward" turn round in right-to-left pages */
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+
+/* Request form: tap-to-choose buttons (category, how soon, who is with you) */
+fieldset.seg { margin: 0; min-width: 0; border-inline: 0; border-top: 0; }
+fieldset.seg legend { float: inline-start; width: 100%; padding: 0; }
+.lbl .opt, .seg label .opt { font-weight: 500; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; clear: both; }
+.seg .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 16px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.seg .chip:hover { border-color: var(--ink); }
+.seg .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.seg .chip:has(input:focus-visible) { outline: 3px solid var(--lagoon); outline-offset: 2px; }
+.seg .chip[aria-pressed="true"], .seg .chip:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.seg .chip.u-now:has(input:checked) { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.seg #place { font-size: 17px; }
+/* urgency on request cards */
+.pill.urg-now { background: var(--brand); color: var(--on-brand); }
+.pill.urg-hours { background: light-dark(#ffe0c2, #4a2a10); color: light-dark(#7a3a00, #ffbe85); }
+.pill.urg-today { background: var(--alt); color: var(--muted); }
+.rq .m .pills { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

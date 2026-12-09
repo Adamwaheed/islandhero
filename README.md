@@ -71,7 +71,7 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 
 ### Privacy
 
-The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. Heroes are shown by nickname and location only.
+The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. The same goes for the optional house or landmark. "Who is with you" (children, older people, …) goes to Heroes on Telegram but never to public pages; "how soon" is public so the list can show the most urgent first. Heroes are shown by nickname and location only.
 
 ### Stopping code floods
 

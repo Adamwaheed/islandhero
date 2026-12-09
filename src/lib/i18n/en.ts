@@ -24,7 +24,7 @@ export const en = {
     danger: "Life in danger? Call", or: "or",
   },
   status: { open: "Waiting for a Hero", accepted: "Hero on the way", done: "Completed", cancelled: "Cancelled" } as Record<string, string>,
-  cats: { "Medical": "Medical", "Transport": "Transport", "Food & water": "Food & water", "Flood or fire": "Flood or fire", "Elderly care": "Elderly care", "Other": "Other" } as Record<string, string>,
+  cats: { "Medical": "Medical", "Transport": "Transport", "Food & water": "Food & water", "Flood or fire": "Flood or fire", "Elderly care": "Elderly care", "Power out": "Power out", "Other": "Other" } as Record<string, string>,
   time: {
     justNow: "just now",
     minAgo: (m: number) => `${m} min ago`,
@@ -67,7 +67,21 @@ export const en = {
     codeH: "Enter the 6-digit code",
     codeP: (phone: string) => `We sent it by SMS to ${phone}. Your request goes out the moment the code matches.`,
     edit: "Edit request", seeAll: "See all my requests", newReq: "New request",
+    optional: "(optional)",
+    catH: "What kind of help?", catHint: "Tap one, then tell us more below.",
+    catLabels: {
+      "Flood or fire": "Flooding or fire", "Food & water": "Water or food", "Transport": "Transport",
+      "Medical": "Medical needs", "Elderly care": "Older person alone", "Power out": "Power out", "Other": "Something else",
+    } as Record<string, string>,
+    urgH: "How soon?",
+    urg: { now: "Now", hours: "In the next few hours", today: "Today" } as Record<string, string>,
+    withH: "Who is with you?",
+    with: { children: "Children", elderly: "Older people", disabled: "Someone disabled", unwell: "Someone unwell" } as Record<string, string>,
+    withHint: "Heroes see this so they know what to bring.",
+    placeH: "House or landmark", placePh: "e.g. Blue house behind the mosque",
+    placeHint: "Only the Hero who accepts your request sees this, like your phone number.",
   },
+  urgency: { now: "Needs help now", hours: "Within hours", today: "Today" } as Record<string, string>,
   feed: {
     empty: "No requests yet. When someone asks for help, it shows up here.",
     nobody: "Nobody is waiting for help right now.",
@@ -76,7 +90,7 @@ export const en = {
   track: {
     title: (code: string, status: string) =>
       `Request ${code} ${status === "done" ? "is completed" : status === "cancelled" ? "was cancelled" : "is live"}`,
-    type: "Type of help:", byAi: "sorted by AI", byKw: "sorted automatically",
+    type: "Type of help:", byAi: "sorted by AI", byKw: "sorted automatically", byPerson: "chosen by you", soon: "How soon:",
     posted: "Posted and verified", sentTo: (n: number) => `Sent to ${n} Heroes on Telegram`,
     waiting: "Waiting for a Hero to accept", keepClose: "Keep your phone close.",
     accepted: (hero: string) => `${hero} accepted`, willCall: "They have your number and will call you",
@@ -198,9 +212,9 @@ export const en = {
     lead: "IslandHero keeps as little as it can. Your phone number is never shown on the site. Only the Hero who accepts your request gets it.",
     askH: "When you ask for help",
     ask: [
-      ["Shown to everyone on the site:", "what you wrote, your island or area, the type of help, and the request status."],
-      ["Sent to Heroes on Telegram:", "the same details, without your phone number."],
-      ["Sent only to the Hero who accepts:", "your phone number, inside Telegram."],
+      ["Shown to everyone on the site:", "what you wrote, your island or area, the type of help, how soon you need it, and the request status."],
+      ["Sent to Heroes on Telegram:", "the same details, plus who is with you if you chose it. Not your phone number or house."],
+      ["Sent only to the Hero who accepts:", "your phone number and your house or landmark, inside Telegram."],
       ["Kept by IslandHero:", "your phone number, so we can send you SMS updates and show your requests on My requests."],
     ],
     askNote: "Because your words are public, don't write your phone number, full address or private medical details in the request box.",
@@ -259,4 +273,8 @@ export const SERVER_ERRORS = [
   "IslandHero is very busy right now and has paused sending codes. If your life is in danger, call 102 (ambulance) or 119 (police).",
   "Something went wrong. Please try again.",
   "Request not found.",
+  "That type of help is not on the list.",
+  "Please choose how soon from the list.",
+  "Please choose who is with you from the list.",
+  "Please keep the house or landmark under 120 characters.",
 ] as const;

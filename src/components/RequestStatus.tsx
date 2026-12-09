@@ -48,7 +48,8 @@ export default function RequestStatus({ code, initial }: { code: string; initial
       </div>
       <p className="muted small" style={{ margin: "6px 0 0" }}>“<bdi>{r.text}</bdi>” · <bdi>{r.area}</bdi></p>
       <p className="small" style={{ margin: "6px 0 0" }}>
-        {T.track.type} <b>{T.cats[r.category] ?? r.category}</b> <span className="muted">· {r.categoryBy === "ai" ? T.track.byAi : T.track.byKw}</span>
+        {T.track.type} <b>{T.cats[r.category] ?? r.category}</b> <span className="muted">· {r.categoryBy === "person" ? T.track.byPerson : r.categoryBy === "ai" ? T.track.byAi : T.track.byKw}</span>
+        {r.urgency && T.ask.urg[r.urgency] && <> · {T.track.soon} <b>{T.ask.urg[r.urgency]}</b></>}
       </p>
       <ol className="tl">
         <li className="on">

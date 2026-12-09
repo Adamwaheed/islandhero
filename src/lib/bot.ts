@@ -1,6 +1,7 @@
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
 import { sendSmsSafe as sendSms } from "./sms";
 import { answerCallback, editMessage, isRealChat, sendMessage, telegramIsSimulated, type Keyboard } from "./telegram";
+import { urgencyRank } from "./details";
 import { escapeHtml as e, prettyPhone } from "./util";
 
 /* ------------------------------------------------------------------ messages */
@@ -8,8 +9,21 @@ import { escapeHtml as e, prettyPhone } from "./util";
 const time = (t: number) =>
   new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Indian/Maldives" });
 
+const URGENCY_LINE: Record<string, string> = {
+  now: "🔴 <b>Needs help now</b>",
+  hours: "🟠 <b>Within the next few hours</b>",
+  today: "🟢 Today",
+};
+const NEED_WORDS: Record<string, string> = { children: "children", elderly: "older people", disabled: "someone disabled", unwell: "someone unwell" };
+const withLine = (r: RequestRow) => {
+  const words = (r.needs || "").split(",").filter(Boolean).map((n) => NEED_WORDS[n] ?? n);
+  return words.length ? `With them: ${e(words.join(", "))}\n` : "";
+};
+
+/** Sent to every Hero. No phone number and no house or landmark: those go only to the Hero who accepts. */
 function alertText(r: RequestRow) {
-  return `<b>New help request ${r.code}</b>\n${e(r.category)} · ${e(r.area)} · ${time(r.created_at)}\n\n${e(r.text)}`;
+  const urgency = r.urgency && URGENCY_LINE[r.urgency] ? `${URGENCY_LINE[r.urgency]}\n` : "";
+  return `<b>New help request ${r.code}</b>\n${urgency}${e(r.category)} · ${e(r.area)} · ${time(r.created_at)}\n${withLine(r)}\n${e(r.text)}`;
 }
 
 const alertButtons = (r: RequestRow): Keyboard => [
@@ -22,7 +36,10 @@ const alertButtons = (r: RequestRow): Keyboard => [
 function assignedText(r: RequestRow) {
   return (
     `<b>You are helping on ${r.code}</b>\n\n` +
-    `Contact: <b>${e(prettyPhone(r.phone))}</b>\nArea: ${e(r.area)}\nNeed: ${e(r.text)}\n\n` +
+    `Contact: <b>${e(prettyPhone(r.phone))}</b>\nArea: ${e(r.area)}\n` +
+    (r.place ? `House or landmark: <b>${e(r.place)}</b>\n` : "") +
+    withLine(r) +
+    `Need: ${e(r.text)}\n\n` +
     `Please call them now. Tap the button when you are done.`
   );
 }
@@ -144,9 +161,11 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
           `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.`,
       );
       // Catch up on requests still waiting for someone
-      const open = db().prepare("SELECT * FROM requests WHERE status = 'open' ORDER BY created_at DESC LIMIT 5").all() as RequestRow[];
+      // most urgent last, so it ends up at the bottom of the chat where the Hero looks first
+      const open = (db().prepare("SELECT * FROM requests WHERE status = 'open' ORDER BY created_at DESC LIMIT 5").all() as RequestRow[])
+        .sort((a, b) => urgencyRank(b.urgency) - urgencyRank(a.urgency) || a.created_at - b.created_at);
       const save = db().prepare("INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)");
-      for (const r of open.reverse()) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
+      for (const r of open) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
       return;
     }
     const site = process.env.APP_URL || "the IslandHero website";

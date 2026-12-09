@@ -5,6 +5,8 @@ export type PublicRequest = {
   text: string;
   category: string;
   categoryBy: string;
+  /** how soon: "now" | "hours" | "today" | null. Who is with them and the place are never public. */
+  urgency: string | null;
   area: string;
   status: string;
   hero: string | null;
@@ -15,7 +17,7 @@ export type PublicRequest = {
 };
 
 const SELECT = `
-SELECT r.code, r.text, r.category, r.category_by AS categoryBy, r.area, r.status,
+SELECT r.code, r.text, r.category, r.category_by AS categoryBy, r.urgency, r.area, r.status,
        CASE WHEN h.id IS NULL THEN NULL ELSE h.nickname || ' from ' || h.area END AS hero,
        r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt,
        (SELECT COUNT(*) FROM notifications n WHERE n.request_id = r.id) AS alerted
