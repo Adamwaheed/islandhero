@@ -15,7 +15,7 @@ export default function Home() {
       <section className="band askb" id="ask">
         <div className="askw">
           <h1>Need help? Tell us.</h1>
-          <p className="muted">Type it or just say it. Verified Heroes near you get it in seconds, and one of them will call you.</p>
+          <p className="muted">Write what you need. Verified Heroes near you get it in seconds, and one of them will call you.</p>
           <AskForm areas={areas} />
           <p className="sos">
             Life in danger? Call emergency services first: <b>102 ambulance</b> · <b>118 fire</b> · <b>119 police</b> · <b>191 coast guard</b>

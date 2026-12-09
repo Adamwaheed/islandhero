@@ -58,7 +58,7 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 | Path | What |
 | --- | --- |
 | `src/app/page.tsx` | Home: Ask for help first, then the Hero network, live requests, Join as Hero |
-| `src/components/AskForm.tsx` | One-box request form, voice input (browser speech recognition), code step, live tracker |
+| `src/components/AskForm.tsx` | One-box request form, code step, live tracker |
 | `src/components/HeroNetwork.tsx` | D3 disjoint force-directed graph, one cluster per location, draggable |
 | `src/components/JoinHero.tsx` | Location → nickname → phone code → Telegram QR, waits for Start |
 | `src/lib/db.ts` | Schema (areas, heroes, requests, otps, notifications, declines, sms_log, dev_messages) |
@@ -72,10 +72,6 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 ### Privacy
 
 The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. Heroes are shown by nickname and location only.
-
-### Voice input
-
-Voice input uses the browser's built-in speech recognition (Chrome, Edge, Safari). The mic button hides where the browser has none. Dhivehi isn't supported by browser speech recognition. For that, record audio with `MediaRecorder` and send it to a server-side speech-to-text service that supports Dhivehi.
 
 ### Locations
 

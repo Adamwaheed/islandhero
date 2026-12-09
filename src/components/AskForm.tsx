@@ -1,21 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
 import OtpInput from "./OtpInput";
 import RequestStatus from "./RequestStatus";
-
-/* Minimal typing for the browser's Web Speech API (Chrome, Edge, Safari). */
-type SpeechResult = { isFinal: boolean; 0: { transcript: string } };
-type SpeechEvent = { resultIndex: number; results: ArrayLike<SpeechResult> };
-type Recognizer = {
-  lang: string; continuous: boolean; interimResults: boolean;
-  start(): void; stop(): void;
-  onresult: ((e: SpeechEvent) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-};
 
 export default function AskForm({ areas }: { areas: AreaOption[] }) {
   const [step, setStep] = useState<"form" | "otp" | "live">("form");
@@ -40,61 +29,10 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
     setMe(null);
   };
 
-  // ---- voice
-  const [canSpeak, setCanSpeak] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [partial, setPartial] = useState("");
-  const [vnote, setVnote] = useState("");
-  const rec = useRef<Recognizer | null>(null);
-
-  useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: new () => Recognizer; webkitSpeechRecognition?: new () => Recognizer };
-    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) return;
-    const r = new Ctor();
-    r.lang = navigator.language || "en-US";
-    r.continuous = true;
-    r.interimResults = true;
-    r.onresult = (e) => {
-      let live = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) setText((t) => (t.trim() ? t.replace(/\s*$/, " ") : "") + res[0].transcript.trim());
-        else live += res[0].transcript;
-      }
-      setPartial(live);
-    };
-    r.onend = () => {
-      setListening(false);
-      setPartial("");
-      setVnote((n) => (n.startsWith("Speak") ? "Check the text, then press Send my request." : n));
-    };
-    r.onerror = (e) => {
-      setListening(false);
-      setVnote(e.error === "not-allowed" ? "Microphone is blocked. Allow it in your browser, or type your need." : "Voice stopped. Tap to try again, or type.");
-    };
-    rec.current = r;
-    setCanSpeak(true);
-    return () => r.stop();
-  }, []);
-
-  const toggleMic = () => {
-    if (!rec.current) return;
-    if (listening) return rec.current.stop();
-    try {
-      rec.current.start();
-      setListening(true);
-      setVnote("Speak now. Your words appear in the box; you can fix them before sending.");
-    } catch {
-      setVnote("Voice could not start. Please type your need.");
-    }
-  };
-
   const send = async () => {
     setErr("");
     if (text.trim().length < 8) return setErr("Please describe what you need in a few more words.");
     if (!area) return setErr("Please choose your island or area from the list.");
-    if (listening) rec.current?.stop();
     setBusy(true);
     if (me) {
       // already verified on this device: post straight away
@@ -179,21 +117,8 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
         <label htmlFor="need">What do you need?</label>
         <div className="need">
           <textarea id="need" rows={4} maxLength={600} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={canSpeak ? "Type here, or tap the red button and speak." : "Type what you need here."} />
-          {canSpeak && (
-            <button type="button" className={`mic${listening ? " on" : ""}`} aria-pressed={listening} onClick={toggleMic}>
-              <span className="disc">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <rect x="9" y="3" width="6" height="11" rx="3" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                </svg>
-              </span>
-              <span>{listening ? "Listening… tap to stop" : "Tap and speak"}</span>
-            </button>
-          )}
+            placeholder="Type what you need here." />
         </div>
-        {partial && <div className="partial">{partial}</div>}
-        {vnote && <div className="vnote">{vnote}</div>}
       </div>
       <div className="row2">
         <div className="seg">
