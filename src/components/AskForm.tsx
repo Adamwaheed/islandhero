@@ -117,8 +117,9 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
         <label htmlFor="need">What do you need?</label>
         <div className="need">
           <textarea id="need" rows={4} maxLength={600} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder="Type what you need here." />
+            placeholder="Type what you need here." aria-describedby="need-hint" />
         </div>
+        <p id="need-hint" className="vnote">Everyone can read this on the site. Don&apos;t write your phone number or full address here.</p>
       </div>
       <div className="row2">
         <div className="seg">

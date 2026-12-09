@@ -111,6 +111,15 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_phone ON sessions(phone);
 CREATE INDEX IF NOT EXISTS requests_phone ON requests(phone, created_at);
+-- weather alert shown across the site (set with npm run alert); only the newest uncleared row is shown
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  level TEXT NOT NULL,
+  message TEXT NOT NULL,
+  shelters TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  cleared_at INTEGER
+);
 CREATE TABLE IF NOT EXISTS sms_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   phone TEXT NOT NULL,

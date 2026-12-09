@@ -85,6 +85,18 @@ Every SMS code costs money, so `/api/otp` has layered limits (see `LIMITS` in `s
 
 The limits are checked and the code is recorded in one synchronous step, so a burst of parallel calls can't slip past them. Blocked attempts are logged as `[otp blocked]`.
 
+### Weather alert banner
+
+During a storm, show the official Maldives Meteorological Service alert at the top of every page. Copy the level and wording from the Met Service; never write your own forecast.
+
+```bash
+npm run alert -- set red "Cyclone expected tonight. Stay indoors and away from the beach." --shelters "Places the island council has opened"
+npm run alert -- show
+npm run alert -- clear
+```
+
+Levels: `white`, `yellow`, `orange`, `red`. On the server, run it as the app user so it writes to the live database (`DATABASE_PATH` in `/etc/ehee/env`). The banner links to the Met Service and the National Disaster Management Authority.
+
 ### Locations
 
 Locations are rows in the `areas` table (seeded from `AREAS` in `src/lib/db.ts`). Add an island with:

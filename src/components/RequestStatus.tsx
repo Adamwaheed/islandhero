@@ -3,11 +3,16 @@ import { useEffect, useState } from "react";
 import { api, statusLabel } from "@/lib/client";
 import type { PublicRequest } from "@/lib/queries";
 
-const t = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
+// Maldives time on both server and phone, so the page the server sends matches what the browser draws
+const MV_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Indian/Maldives", hour: "2-digit", minute: "2-digit" });
+const t = (ms: number | null) => (ms ? MV_CLOCK.format(ms) : "");
 
-/** Live tracker for one request; polls every 5 s until it is done. */
-export default function RequestStatus({ code }: { code: string }) {
-  const [r, setR] = useState<PublicRequest | null>(null);
+/**
+ * Live tracker for one request; polls every 5 s until it is done.
+ * Pass `initial` from the server so the details show at once, even before scripts load on a slow connection.
+ */
+export default function RequestStatus({ code, initial }: { code: string; initial?: PublicRequest }) {
+  const [r, setR] = useState<PublicRequest | null>(initial ?? null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -18,14 +23,17 @@ export default function RequestStatus({ code }: { code: string }) {
         const d = await api<{ request: PublicRequest }>(`/api/requests/${encodeURIComponent(code)}`);
         if (stop) return;
         setR(d.request);
-        if (d.request.status !== "done") timer = setTimeout(load, 5000);
+        if (d.request.status !== "done" && d.request.status !== "cancelled") timer = setTimeout(load, 5000);
       } catch (e) {
         if (!stop) setErr((e as Error).message);
       }
     };
-    load();
+    // the server already sent a finished request: nothing will change, so don't poll
+    if (initial?.status === "done" || initial?.status === "cancelled") return;
+    if (initial) timer = setTimeout(load, 5000);
+    else load();
     return () => { stop = true; clearTimeout(timer); };
-  }, [code]);
+  }, [code, initial]);
 
   if (err) return <div className="pane"><p className="err">{err}</p></div>;
   if (!r) return <div className="pane"><p className="muted">Loading…</p></div>;
@@ -33,7 +41,7 @@ export default function RequestStatus({ code }: { code: string }) {
   return (
     <div className="pane">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ fontSize: 22 }}>Request {r.code} is live</h3>
+        <h3 style={{ fontSize: 22 }}>Request {r.code} {r.status === "done" ? "is completed" : r.status === "cancelled" ? "was cancelled" : "is live"}</h3>
         <span className={`pill p-${r.status}`}>{statusLabel[r.status]}</span>
       </div>
       <p className="muted small" style={{ margin: "6px 0 0" }}>“{r.text}” · {r.area}</p>

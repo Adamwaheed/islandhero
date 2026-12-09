@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import AlertBanner from "@/components/AlertBanner";
 import "./globals.css";
+
+// every page reads the live weather alert, so nothing is pre-rendered at build time
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "IslandHero — urgent help from your neighbours",
@@ -19,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       </head>
       <body>
+        <AlertBanner />
         <header className="top">
           <div className="in">
             <Link className="logo" href="/">
@@ -41,6 +46,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap">
             <b>IslandHero</b> · neighbours who show up when it matters. Not a replacement for emergency services:
             102 ambulance, 118 fire, 119 police, 191 coast guard.
+            <nav className="foot-links" aria-label="About IslandHero">
+              <a href="/about">About</a>
+              <a href="/privacy">Privacy</a>
+              <a href="https://github.com/Adamwaheed/islandhero">Source code</a>
+            </nav>
           </div>
         </footer>
       </body>

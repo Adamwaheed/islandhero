@@ -299,3 +299,35 @@ footer.foot-band b { color: #fff; }
 /* banner hover label: the island's name rises in over its cluster */
 .fig.banner .ctip .cn { fill: #fff; font-weight: 800; font-size: 17px; paint-order: stroke; stroke: #1b2430; stroke-width: 5px; stroke-linejoin: round; }
 .fig.banner .ctip .cs { fill: #b9c3cf; font-weight: 600; font-size: 12.5px; paint-order: stroke; stroke: #1b2430; stroke-width: 4px; stroke-linejoin: round; }
+
+/* Weather alert banner (Maldives Meteorological Service colours) */
+.alertbar { border-bottom: 1px solid var(--line); padding: 12px max(5vw, 16px); background: #f4f4f4; color: #1b1b1b; }
+.alertbar .in { max-width: 1240px; margin: 0 auto; }
+.alertbar p { margin: 2px 0; }
+.alertbar .ab-lvl { font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+.alertbar .ab-lvl span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.alertbar .ab-msg { font-size: 18px; font-weight: 700; }
+.alertbar .ab-shel, .alertbar .ab-src { font-size: 14px; }
+.alertbar a { color: inherit; font-weight: 700; }
+.alertbar.a-white { background: #f4f4f4; color: #1b1b1b; border-left: 8px solid #9a9a9a; }
+.alertbar.a-yellow { background: #fff4c2; color: #3a2e00; border-left: 8px solid #e0b400; }
+.alertbar.a-orange { background: #ffe0c2; color: #4a1f00; border-left: 8px solid #e86f00; }
+.alertbar.a-red { background: #b3001b; color: #fff; border-left: 8px solid #6e0010; }
+
+/* Finished requests, folded under the live ones */
+.done-list { margin-top: 20px; }
+.done-list summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.done-list .cards { margin-top: 8px; opacity: 0.85; }
+
+/* Footer links */
+.foot-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.foot-links a { color: inherit; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* Text pages (About, Privacy) */
+.prose { max-width: 720px; }
+.prose h1 { font-size: clamp(30px, 4vw, 40px); font-weight: 800; letter-spacing: -0.5px; margin: 0 0 8px; }
+.prose h2 { font-size: 21px; margin: 28px 0 8px; }
+.prose .lead { font-size: 19px; }
+.prose ul { padding-left: 20px; }
+.prose li { margin: 6px 0; }
+.prose a { color: var(--lagoon); font-weight: 600; }
