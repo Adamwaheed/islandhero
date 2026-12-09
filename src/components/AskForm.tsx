@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
+import { useT } from "./Lang";
 import OtpInput from "./OtpInput";
 import RequestStatus from "./RequestStatus";
 
 export default function AskForm({ areas }: { areas: AreaOption[] }) {
+  const t = useT();
   const [step, setStep] = useState<"form" | "otp" | "live">("form");
   const [text, setText] = useState("");
   const [area, setArea] = useState("");
@@ -31,8 +33,8 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
 
   const send = async () => {
     setErr("");
-    if (text.trim().length < 8) return setErr("Please describe what you need in a few more words.");
-    if (!area) return setErr("Please choose your island or area from the list.");
+    if (text.trim().length < 8) return setErr(t.ask.errShort);
+    if (!area) return setErr(t.ask.errArea);
     setBusy(true);
     if (me) {
       // already verified on this device: post straight away
@@ -85,8 +87,8 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
         <RequestStatus code={code} />
         <div className="pane" style={{ paddingTop: 0 }}>
           <div className="row">
-            <a className="btn ghost" href="/me">See all my requests</a>
-            <button className="btn ghost" onClick={() => { setText(""); setCode(""); setStep("form"); }}>New request</button>
+            <a className="btn ghost" href="/me">{t.ask.seeAll}</a>
+            <button className="btn ghost" onClick={() => { setText(""); setCode(""); setStep("form"); }}>{t.ask.newReq}</button>
           </div>
         </div>
       </div>
@@ -96,16 +98,16 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
     return (
       <div className="card strong">
         <div className="pane">
-          <h3 style={{ fontSize: 22 }}>Enter the 6-digit code</h3>
+          <h3 style={{ fontSize: 22 }}>{t.ask.codeH}</h3>
           <p className="muted small" style={{ margin: "6px 0 0" }}>
-            We sent it by SMS to {phone}. Your request goes out the moment the code matches.
+            {t.ask.codeP(phone)}
           </p>
-          {devCode && <p className="devcode">Development mode: the code is <b>{devCode}</b></p>}
+          {devCode && <p className="devcode">{t.common.devCode} <b>{devCode}</b></p>}
           <OtpInput onComplete={verify} disabled={busy} resetKey={otpReset} />
           <div className="err">{err}</div>
           <div className="row">
-            <button className="btn ghost" onClick={() => setStep("form")}>Edit request</button>
-            <button className="btn ghost" disabled={busy} onClick={send}>Resend code</button>
+            <button className="btn ghost" onClick={() => setStep("form")}>{t.ask.edit}</button>
+            <button className="btn ghost" disabled={busy} onClick={send}>{t.common.resend}</button>
           </div>
         </div>
       </div>
@@ -114,34 +116,34 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
   return (
     <div className="card strong">
       <div className="seg">
-        <label htmlFor="need">What do you need?</label>
+        <label htmlFor="need">{t.ask.need}</label>
         <div className="need">
           <textarea id="need" rows={4} maxLength={600} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder="Type what you need here." aria-describedby="need-hint" />
+            placeholder={t.ask.needPh} dir="auto" aria-describedby="need-hint" />
         </div>
-        <p id="need-hint" className="vnote">Everyone can read this on the site. Don&apos;t write your phone number or full address here.</p>
+        <p id="need-hint" className="vnote">{t.ask.needHint}</p>
       </div>
       <div className="row2">
         <div className="seg">
-          <label htmlFor="area">Where are you?</label>
+          <label htmlFor="area">{t.ask.where}</label>
           <IslandPicker id="area" options={areas} value={area} onChange={setArea} />
         </div>
         {me ? (
           <div className="seg signed">
-            <span className="lbl">Your phone number</span>
-            <span>{me.pretty}</span>
-            <span className="small muted"> · verified · <button type="button" className="linkish" onClick={signOut}>Not you?</button></span>
+            <span className="lbl">{t.ask.yourPhone}</span>
+            <bdi>{me.pretty}</bdi>
+            <span className="small muted"> · {t.ask.verified} · <button type="button" className="linkish" onClick={signOut}>{t.ask.notYou}</button></span>
           </div>
         ) : (
         <div className="seg">
-          <label htmlFor="ph">Your phone number</label>
-          <input id="ph" inputMode="tel" autoComplete="tel" placeholder="7xx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <label htmlFor="ph">{t.ask.yourPhone}</label>
+          <input id="ph" inputMode="tel" autoComplete="tel" placeholder={t.common.phonePh} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         )}
       </div>
       <div className="foot">
         <div className="err">{err}</div>
-        <button className="btn" disabled={busy} onClick={send}>{busy ? (me ? "Sending…" : "Sending code…") : "Send my request"}</button>
+        <button className="btn" disabled={busy} onClick={send}>{busy ? (me ? t.common.sending : t.common.sendingCode) : t.ask.send}</button>
       </div>
     </div>
   );

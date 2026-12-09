@@ -85,6 +85,15 @@ Every SMS code costs money, so `/api/otp` has layered limits (see `LIMITS` in `s
 
 The limits are checked and the code is recorded in one synchronous step, so a burst of parallel calls can't slip past them. Blocked attempts are logged as `[otp blocked]`.
 
+### Languages (English and Dhivehi)
+
+All interface text lives in `src/lib/i18n/en.ts` and `src/lib/i18n/dv.ts`. TypeScript fails the build if a key is missing from either file, so add new text to both. The header button switches language and remembers it in a `lang` cookie; the server renders the page in that language, right to left for Dhivehi.
+
+- **Dhivehi wording** is a draft that needs a native speaker's review before going live. Edit only the text in `dv.ts`.
+- **Server error messages** stay in English in the API; `SERVER_ERRORS` (en.ts) and `DV_SERVER_ERRORS` (dv.ts) map them for the browser. Add any new message to both lists.
+- **Font:** Faruma if the visitor's device has it, otherwise Noto Sans Thaana served from `public/fonts` (SIL Open Font License, `OFL.txt` beside it).
+- **Not translated yet:** Telegram alerts and SMS (a Thaana SMS fits about 70 characters instead of 160, so it costs more), and island names.
+
 ### Weather alert banner
 
 During a storm, show the official Maldives Meteorological Service alert at the top of every page. Copy the level and wording from the Met Service; never write your own forecast.

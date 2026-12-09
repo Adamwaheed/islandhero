@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, statusLabel } from "@/lib/client";
+import { api } from "@/lib/client";
 import type { PublicRequest } from "@/lib/queries";
+import { useT } from "./Lang";
 
 // Maldives time on both server and phone, so the page the server sends matches what the browser draws
 const MV_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Indian/Maldives", hour: "2-digit", minute: "2-digit" });
@@ -12,6 +13,7 @@ const t = (ms: number | null) => (ms ? MV_CLOCK.format(ms) : "");
  * Pass `initial` from the server so the details show at once, even before scripts load on a slow connection.
  */
 export default function RequestStatus({ code, initial }: { code: string; initial?: PublicRequest }) {
+  const T = useT();
   const [r, setR] = useState<PublicRequest | null>(initial ?? null);
   const [err, setErr] = useState("");
 
@@ -36,36 +38,36 @@ export default function RequestStatus({ code, initial }: { code: string; initial
   }, [code, initial]);
 
   if (err) return <div className="pane"><p className="err">{err}</p></div>;
-  if (!r) return <div className="pane"><p className="muted">Loading…</p></div>;
+  if (!r) return <div className="pane"><p className="muted">{T.common.loading}</p></div>;
 
   return (
     <div className="pane">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ fontSize: 22 }}>Request {r.code} {r.status === "done" ? "is completed" : r.status === "cancelled" ? "was cancelled" : "is live"}</h3>
-        <span className={`pill p-${r.status}`}>{statusLabel[r.status]}</span>
+        <h3 style={{ fontSize: 22 }}>{T.track.title(r.code, r.status)}</h3>
+        <span className={`pill p-${r.status}`}>{T.status[r.status]}</span>
       </div>
-      <p className="muted small" style={{ margin: "6px 0 0" }}>“{r.text}” · {r.area}</p>
+      <p className="muted small" style={{ margin: "6px 0 0" }}>“<bdi>{r.text}</bdi>” · <bdi>{r.area}</bdi></p>
       <p className="small" style={{ margin: "6px 0 0" }}>
-        Type of help: <b>{r.category}</b> <span className="muted">· {r.categoryBy === "ai" ? "sorted by AI" : "sorted automatically"}</span>
+        {T.track.type} <b>{T.cats[r.category] ?? r.category}</b> <span className="muted">· {r.categoryBy === "ai" ? T.track.byAi : T.track.byKw}</span>
       </p>
       <ol className="tl">
         <li className="on">
           <span className="dot" />
-          <span><b>Posted and verified</b><br /><span className="muted small">Sent to {r.alerted} Heroes on Telegram · {t(r.createdAt)}</span></span>
+          <span><b>{T.track.posted}</b><br /><span className="muted small">{T.track.sentTo(r.alerted)} · {t(r.createdAt)}</span></span>
         </li>
         <li className={r.status === "open" ? "now" : "on"}>
           <span className="dot" />
           <span>
-            <b>{r.status === "open" ? "Waiting for a Hero to accept" : `${r.hero} accepted`}</b><br />
-            <span className="muted small">{r.status === "open" ? "Keep your phone close." : `They have your number and will call you · ${t(r.acceptedAt)}`}</span>
+            <b>{r.status === "open" ? T.track.waiting : T.track.accepted(r.hero ?? "")}</b><br />
+            <span className="muted small">{r.status === "open" ? T.track.keepClose : `${T.track.willCall} · ${t(r.acceptedAt)}`}</span>
           </span>
         </li>
         <li className={r.status === "done" ? "on" : r.status === "accepted" ? "now" : ""}>
           <span className="dot" />
-          <span><b>{r.status === "done" ? "Completed" : "Marked done by the Hero"}</b>{r.doneAt ? <><br /><span className="muted small">{t(r.doneAt)}</span></> : null}</span>
+          <span><b>{r.status === "done" ? T.track.completed : T.track.markedDone}</b>{r.doneAt ? <><br /><span className="muted small">{t(r.doneAt)}</span></> : null}</span>
         </li>
       </ol>
-      <p className="small muted">Keep this link to check later: <a href={`/r/${r.code}`}>/r/{r.code}</a></p>
+      <p className="small muted">{T.track.keep} <a href={`/r/${r.code}`} dir="ltr">/r/{r.code}</a></p>
     </div>
   );
 }
