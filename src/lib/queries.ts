@@ -68,3 +68,11 @@ export function heroStats() {
     totalPlaces: one("SELECT COUNT(*) AS n FROM areas"),
   };
 }
+
+/** A few well-known places with no Hero yet, shown as dashed rings on the /hero banner. */
+export function waitingPlaces(n = 4): string[] {
+  const wanted = ["Malé", "Hulhumalé", "S. Hithadhoo", "Gn. Fuvahmulah", "HDh. Kulhudhuffushi", "GDh. Thinadhoo", "L. Fonadhoo",
+    "R. Ugoofaaru", "B. Eydhafushi", "N. Velidhoo", "Th. Veymandoo", "AA. Rasdhoo", "HDh. Vaikaradhoo", "K. Maafushi"];
+  const taken = new Set((db().prepare("SELECT DISTINCT area FROM heroes WHERE chat_id IS NOT NULL").all() as { area: string }[]).map((r) => r.area));
+  return wanted.filter((w) => !taken.has(w)).slice(0, n);
+}

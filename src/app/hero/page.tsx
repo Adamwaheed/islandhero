@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import HeroNetwork from "@/components/HeroNetwork";
 import JoinHero from "@/components/JoinHero";
 import { listAreaOptions } from "@/lib/db";
-import { heroStats, networkData } from "@/lib/queries";
+import { heroStats, networkData, waitingPlaces } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -47,27 +47,35 @@ export default function HeroPage() {
   const fmt = (n: number) => n.toLocaleString("en");
   return (
     <main className="hp">
-      {/* 1. The promise */}
-      <section className="hp-top band">
-        <div className="wrap hp-top-in">
-          <div>
-            <p className="hp-kicker">Island Heroes</p>
-            <h1>Be the neighbour someone is hoping for.</h1>
-            <p className="hp-lead">
-              When someone on your island needs a hand, you get a message on Telegram. Help when you can,
-              skip when you can't. It takes a minute to join.
-            </p>
-            <div className="row">
-              <a className="btn teal big" href="#join">Become a Hero</a>
-              <a className="btn ghost big" href="#how">How it works</a>
-            </div>
+      {/* 1. The banner: the live Hero network, full width, with the invitation on top */}
+      <section className="hpb" aria-label="Every Hero on IslandHero, grouped by island">
+        <div className="hpb-graph">
+          <HeroNetwork initial={networkData()} variant="banner" waiting={waitingPlaces(4)} />
+        </div>
+        <div className="wrap hpb-in">
+          <p className="hpb-kicker">Island Heroes · live network</p>
+          <h1>Every dot is a neighbour ready to help.</h1>
+          <p className="hpb-lead">
+            When someone on your island needs a hand, Heroes get it on Telegram. Join in a minute and add your dot to the map.
+          </p>
+          <div className="row">
+            <a className="btn teal big hpb-cta" href="#join">
+              Become a Hero
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <a className="btn big hpb-ghost" href="#how">How it works</a>
           </div>
-          <ul className="hp-stats" aria-label="IslandHero in numbers, live">
-            <li><b>{fmt(s.heroes)}</b><span>{s.heroes === 1 ? "Hero" : "Heroes"} ready to help</span></li>
-            <li><b>{fmt(s.places)}</b><span>{s.places === 1 ? "island or resort" : "islands and resorts"} covered</span></li>
-            <li><b>{fmt(s.helped)}</b><span>{s.helped === 1 ? "request" : "requests"} completed{s.inProgress ? ` · ${s.inProgress} in progress` : ""}</span></li>
-            <li className="hp-gap"><b>{fmt(Math.max(0, s.totalPlaces - s.places))}</b><span>places still waiting for their first Hero</span></li>
+          <ul className="hpb-pills" aria-label="IslandHero in numbers, live">
+            <li><b>{fmt(s.heroes)}</b> {s.heroes === 1 ? "Hero" : "Heroes"}</li>
+            <li><b>{fmt(s.places)}</b> {s.places === 1 ? "island or resort" : "islands and resorts"}</li>
+            {s.helped > 0 && <li><b>{fmt(s.helped)}</b> {s.helped === 1 ? "request" : "requests"} completed</li>}
+            <li><b className="hot">{fmt(Math.max(0, s.totalPlaces - s.places))}</b> places waiting for a first Hero</li>
           </ul>
+        </div>
+        <div className="hpb-leg" aria-hidden="true">
+          <span><i className="d-hero" />Hero</span>
+          <span><i className="d-alert" />Alerted just now</span>
+          <span><i className="d-wait" />Waiting for its first Hero</span>
         </div>
       </section>
 
@@ -116,26 +124,11 @@ export default function HeroPage() {
         </div>
       </section>
 
-      {/* 5. The network */}
-      <section className="band alt">
-        <div className="wrap netb">
-          <div>
-            <h2>Heroes, connected</h2>
-            <p className="muted" style={{ fontSize: 18 }}>
-              Every dot is a Hero, grouped around their island. {s.places
-                ? "Is yours on the map yet? If not, you could be the first."
-                : "The map is waiting for its first dot. It could be you."}
-            </p>
-          </div>
-          <HeroNetwork initial={networkData()} />
-        </div>
-      </section>
-
       {/* 6. Join */}
       <section className="band" id="join">
         <div className="wrap join">
           <div>
-            <h2>Join in a minute</h2>
+            <h2>Be the neighbour someone is hoping for.</h2>
             <p className="muted" style={{ fontSize: 18 }}>
               Your island, a nickname and a 6-digit code. Then one scan, and you're a Hero.
             </p>

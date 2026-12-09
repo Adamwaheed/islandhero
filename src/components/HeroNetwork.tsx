@@ -13,11 +13,17 @@ const PAL = ["#3cc6c2", "#ff9f6b", "#f2c94c", "#8fb3ff", "#c99cff", "#7ee081", "
 
 type N = d3.SimulationNodeDatum & {
   id: string; hub: boolean; group: string; label: string;
-  linked?: boolean; helping?: boolean; alertedAt?: number | null;
+  linked?: boolean; helping?: boolean; alertedAt?: number | null; waiting?: boolean;
 };
 type L = d3.SimulationLinkDatum<N>;
 
-export default function HeroNetwork({ initial }: { initial: NetworkData }) {
+/**
+ * variant "panel" (default): the dark card with counts and a legend.
+ * variant "banner": just the graph, filling its parent (the /hero page banner). On wide screens the clusters keep to
+ * the right ~55% so the headline on the left stays clear; `waiting` adds places with no Hero yet as dashed rings.
+ */
+export default function HeroNetwork({ initial, variant = "panel", waiting = [] }: { initial: NetworkData; variant?: "panel" | "banner"; waiting?: string[] }) {
+  const banner = variant === "banner";
   const [data, setData] = useState(initial);
   const me = useRef<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -46,9 +52,12 @@ export default function HeroNetwork({ initial }: { initial: NetworkData }) {
 
     const slot = (g: string): [number, number] => {
       const areas = areasRef(), i = Math.max(0, areas.indexOf(g));
-      const cols = W >= 560 ? 3 : 2, rows = Math.max(1, Math.ceil(areas.length / cols));
-      const c = i % cols, r = Math.floor(i / cols), off = (r % 2 ? 0.18 : -0.18) * (cols === 3 ? 1 : 0.5);
-      return [((c + 0.5) / cols - 0.5 + off / cols) * W, ((r + 0.5) / rows - 0.5) * (H - 30) + 12];
+      // banner on a wide screen: keep clusters in the right part, clear of the headline
+      const x0 = banner && W >= 900 ? 0.44 : 0, RW = W * (1 - x0);
+      const cols = RW >= 900 ? 4 : RW >= 560 ? 3 : 2, rows = Math.max(1, Math.ceil(areas.length / cols));
+      const c = i % cols, r = Math.floor(i / cols), off = (r % 2 ? 0.18 : -0.18) * (cols >= 3 ? 1 : 0.5);
+      const fx = x0 + ((c + 0.5 + off) / cols) * (1 - x0); // 0..1 across the whole width
+      return [(fx - 0.5) * W, ((r + 0.5) / rows - 0.5) * (H - 40) + 14];
     };
 
     const sim = d3.forceSimulation<N, L>()
@@ -91,12 +100,13 @@ export default function HeroNetwork({ initial }: { initial: NetworkData }) {
       }).call(drag);
       const nowMs = Date.now();
       nodeSel
-        .attr("class", (d) => [d.hub ? "hub" : "", !d.hub && !d.linked ? "unlinked" : "", d.helping ? "helping" : "",
+        .attr("class", (d) => [d.hub ? "hub" : "", d.waiting ? "waiting" : "", !d.hub && !d.linked ? "unlinked" : "", d.helping ? "helping" : "",
           !d.helping && d.alertedAt && nowMs - d.alertedAt < 60000 ? "alert" : "", d.id === `h${me.current}` && !d.helping ? "me" : ""].join(" "));
-      nodeSel.select("circle").attr("r", (d) => (d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
+      nodeSel.select("circle").attr("r", (d) => (d.waiting ? 14 : d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
         .style("stroke", (d) => (d.hub ? color(d.group) : null));
-      nodeSel.select("title").text((d) => (d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
-      labelSel = gT.selectAll<SVGTextElement, N>("text").data(s.nodes.filter((d) => d.hub), (d) => d.id).join("text").attr("text-anchor", "middle").text((d) => d.label);
+      nodeSel.select("title").text((d) => (d.waiting ? `${d.label} · waiting for its first Hero` : d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
+      labelSel = gT.selectAll<SVGTextElement, N>("text").data(s.nodes.filter((d) => d.hub), (d) => d.id).join("text")
+        .attr("text-anchor", "middle").attr("class", (d) => (d.waiting ? "wl" : null)).text((d) => d.label);
       sim.nodes(s.nodes);
       (sim.force("link") as d3.ForceLink<N, L>).links(s.links);
       tune();
@@ -107,7 +117,7 @@ export default function HeroNetwork({ initial }: { initial: NetworkData }) {
       for (const d of s.nodes) { d.x = Math.max(-mx, Math.min(mx, d.x ?? 0)); d.y = Math.max(-my + 18, Math.min(my, d.y ?? 0)); }
       linkSel.attr("x1", (d) => (d.source as N).x!).attr("y1", (d) => (d.source as N).y!).attr("x2", (d) => (d.target as N).x!).attr("y2", (d) => (d.target as N).y!);
       nodeSel.attr("transform", (d) => `translate(${d.x},${d.y})`);
-      labelSel.attr("x", (d) => d.x!).attr("y", (d) => d.y! - 16);
+      labelSel.attr("x", (d) => d.x!).attr("y", (d) => (d.waiting ? d.y! + 30 : d.y! - 16));
     });
 
     const ro = new ResizeObserver(tune);
@@ -119,10 +129,15 @@ export default function HeroNetwork({ initial }: { initial: NetworkData }) {
   useEffect(() => {
     const s = state.current;
     for (const a of data.areas) {
-      if (!s.byId.has(`a:${a}`)) {
-        const n: N = { id: `a:${a}`, hub: true, group: a, label: a };
-        s.nodes.push(n); s.byId.set(n.id, n);
-      }
+      const had = s.byId.get(`a:${a}`);
+      if (had) { had.waiting = false; continue; }
+      const n: N = { id: `a:${a}`, hub: true, group: a, label: a };
+      s.nodes.push(n); s.byId.set(n.id, n);
+    }
+    for (const a of waiting) {
+      if (data.areas.includes(a) || s.byId.has(`a:${a}`)) continue;
+      const n: N = { id: `a:${a}`, hub: true, waiting: true, group: a, label: a };
+      s.nodes.push(n); s.byId.set(n.id, n);
     }
     for (const h of data.heroes) {
       const id = `h${h.id}`;
@@ -139,7 +154,10 @@ export default function HeroNetwork({ initial }: { initial: NetworkData }) {
       if (k > 4 && k % 4 === 1) s.links.push({ source: id, target: comp[(k * 5 + 1) % comp.length].id });
     }
     s.redraw?.();
-  }, [data]);
+  }, [data, waiting]);
+
+  if (banner)
+    return <div className="fig banner" ref={box} aria-label="Every Hero, grouped by island; drag a dot to move it. Dashed rings are places waiting for their first Hero." />;
 
   return (
     <div className="cl">
