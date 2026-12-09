@@ -1,6 +1,6 @@
 import { verifyOtp } from "@/lib/otp";
 import { endSession, sessionPhone, startSession } from "@/lib/session";
-import { jsonError, prettyPhone } from "@/lib/util";
+import { clientOf, jsonError, prettyPhone } from "@/lib/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const { otpId, code } = (await req.json()) as { otpId: string; code: string };
-    const { phone } = await verifyOtp(otpId, code, "login");
+    const { phone } = await verifyOtp(otpId, code, "login", clientOf(req));
     await startSession(phone);
     return Response.json({ phone, pretty: prettyPhone(phone) });
   } catch (e) {

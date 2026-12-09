@@ -4,7 +4,7 @@ import { db, getRequest, listAreas, now } from "@/lib/db";
 import { verifyOtp } from "@/lib/otp";
 import { listPublicRequests } from "@/lib/queries";
 import { sessionPhone, startSession } from "@/lib/session";
-import { HttpError, jsonError } from "@/lib/util";
+import { clientOf, HttpError, jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     let phone: string, text: string, area: string;
 
     if (body.otpId) {
-      const v = await verifyOtp<{ text: string; area: string }>(body.otpId, body.code || "", "request");
+      const v = await verifyOtp<{ text: string; area: string }>(body.otpId, body.code || "", "request", clientOf(req));
       ({ phone } = v);
       ({ text, area } = v.payload);
       await startSession(phone);

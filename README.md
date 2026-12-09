@@ -73,6 +73,18 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 
 The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. Heroes are shown by nickname and location only.
 
+### Stopping code floods
+
+Every SMS code costs money, so `/api/otp` has layered limits (see `LIMITS` in `src/lib/otp.ts`). A code is sent only if it passes all of them:
+
+- Maldivian mobile numbers only (starting with 7 or 9)
+- one code a minute per number, at most 3 in 10 minutes and 6 a day
+- at most 5 in 10 minutes and 12 a day from one address, and 10 / 30 from the network around it (IPv4 /24, IPv6 /64)
+- a ceiling for everyone together: `OTP_MAX_PER_HOUR` (default 60) and `OTP_MAX_PER_DAY` (default 300)
+- 5 tries per code, and 20 wrong codes an hour per address
+
+The limits are checked and the code is recorded in one synchronous step, so a burst of parallel calls can't slip past them. Blocked attempts are logged as `[otp blocked]`.
+
 ### Locations
 
 Locations are rows in the `areas` table (seeded from `AREAS` in `src/lib/db.ts`). Add an island with:

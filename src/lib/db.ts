@@ -75,6 +75,10 @@ CREATE TABLE IF NOT EXISTS otps (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS otps_phone ON otps(phone, created_at);
+CREATE INDEX IF NOT EXISTS otps_created ON otps(created_at);
+-- wrong codes, per client address, to stop code guessing across many codes
+CREATE TABLE IF NOT EXISTS otp_fails (ip TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS otp_fails_ip ON otp_fails(ip, at);
 -- one row per Telegram alert we sent, so we can edit it later (taken / done)
 CREATE TABLE IF NOT EXISTS notifications (
   request_id INTEGER NOT NULL REFERENCES requests(id),
@@ -123,6 +127,9 @@ function migrate(conn: Database.Database) {
   const otpCols = (conn.prepare("PRAGMA table_info(otps)").all() as { name: string }[]).map((c) => c.name);
   if (!otpCols.includes("provider")) conn.exec("ALTER TABLE otps ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'");
   if (!otpCols.includes("provider_ref")) conn.exec("ALTER TABLE otps ADD COLUMN provider_ref TEXT");
+  if (!otpCols.includes("ip")) conn.exec("ALTER TABLE otps ADD COLUMN ip TEXT NOT NULL DEFAULT ''");
+  if (!otpCols.includes("net")) conn.exec("ALTER TABLE otps ADD COLUMN net TEXT NOT NULL DEFAULT ''");
+  conn.exec("CREATE INDEX IF NOT EXISTS otps_ip ON otps(ip, created_at); CREATE INDEX IF NOT EXISTS otps_net ON otps(net, created_at);");
   const areaCols = (conn.prepare("PRAGMA table_info(areas)").all() as { name: string }[]).map((c) => c.name);
   if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");
   if (!areaCols.includes("atoll")) conn.exec("ALTER TABLE areas ADD COLUMN atoll TEXT NOT NULL DEFAULT ''");
