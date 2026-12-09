@@ -1,0 +1,198 @@
+import Database from "better-sqlite3";
+import fs from "node:fs";
+import path from "node:path";
+
+import { AREA_DATA, type AreaOption } from "./areas-data";
+
+/** Every selectable location: Malé City areas, all inhabited islands, all registered resorts (see areas-data.ts). */
+export const AREAS = AREA_DATA.map((a) => a.name);
+
+export type RequestRow = {
+  id: number;
+  code: string;
+  text: string;
+  category: string;
+  category_by: "ai" | "keywords";
+  area: string;
+  phone: string;
+  status: "open" | "accepted" | "done" | "cancelled";
+  hero_id: number | null;
+  created_at: number;
+  accepted_at: number | null;
+  done_at: number | null;
+};
+
+export type HeroRow = {
+  id: number;
+  nickname: string;
+  area: string;
+  phone: string;
+  start_token: string;
+  chat_id: string | null;
+  linked_at: number | null;
+  created_at: number;
+};
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS areas (
+  name TEXT PRIMARY KEY,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS heroes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT NOT NULL,
+  area TEXT NOT NULL REFERENCES areas(name),
+  phone TEXT NOT NULL,
+  start_token TEXT NOT NULL UNIQUE,
+  chat_id TEXT UNIQUE,
+  linked_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  text TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Other',
+  category_by TEXT NOT NULL DEFAULT 'keywords',
+  area TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  hero_id INTEGER REFERENCES heroes(id),
+  created_at INTEGER NOT NULL,
+  accepted_at INTEGER,
+  done_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS requests_status ON requests(status, created_at);
+CREATE TABLE IF NOT EXISTS otps (
+  id TEXT PRIMARY KEY,
+  phone TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  consumed INTEGER NOT NULL DEFAULT 0,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS otps_phone ON otps(phone, created_at);
+-- one row per Telegram alert we sent, so we can edit it later (taken / done)
+CREATE TABLE IF NOT EXISTS notifications (
+  request_id INTEGER NOT NULL REFERENCES requests(id),
+  hero_id INTEGER NOT NULL REFERENCES heroes(id),
+  chat_id TEXT NOT NULL,
+  message_id INTEGER NOT NULL,
+  PRIMARY KEY (request_id, hero_id)
+);
+CREATE TABLE IF NOT EXISTS declines (
+  request_id INTEGER NOT NULL,
+  hero_id INTEGER NOT NULL,
+  PRIMARY KEY (request_id, hero_id)
+);
+-- the Telegram simulator's chat log (used only when TELEGRAM_BOT_TOKEN is empty)
+CREATE TABLE IF NOT EXISTS dev_messages (
+  message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chat_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  buttons TEXT,
+  created_at INTEGER NOT NULL,
+  edited_at INTEGER
+);
+-- signed-in devices: one row per browser that verified a phone with an OTP (only a hash of the cookie is stored)
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  phone TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  last_seen INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_phone ON sessions(phone);
+CREATE INDEX IF NOT EXISTS requests_phone ON requests(phone, created_at);
+CREATE TABLE IF NOT EXISTS sms_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`;
+
+const g = globalThis as unknown as { __eheeDb?: Database.Database };
+
+/** Bring databases made by earlier versions up to date (safe to run more than once). */
+function migrate(conn: Database.Database) {
+  conn.exec(SCHEMA); // every statement is IF NOT EXISTS, so this adds new tables and indexes only
+  const otpCols = (conn.prepare("PRAGMA table_info(otps)").all() as { name: string }[]).map((c) => c.name);
+  if (!otpCols.includes("provider")) conn.exec("ALTER TABLE otps ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'");
+  if (!otpCols.includes("provider_ref")) conn.exec("ALTER TABLE otps ADD COLUMN provider_ref TEXT");
+  const areaCols = (conn.prepare("PRAGMA table_info(areas)").all() as { name: string }[]).map((c) => c.name);
+  if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");
+  if (!areaCols.includes("atoll")) conn.exec("ALTER TABLE areas ADD COLUMN atoll TEXT NOT NULL DEFAULT ''");
+  if (!areaCols.includes("keywords")) conn.exec("ALTER TABLE areas ADD COLUMN keywords TEXT NOT NULL DEFAULT ''");
+  syncAreas(conn);
+}
+
+/** Names used by the first version, mapped to the official list. */
+const RENAMED: Record<string, string> = {
+  Villimalé: "Vilimalé",
+  Vaikaradhoo: "HDh. Vaikaradhoo",
+  Kulhudhuffushi: "HDh. Kulhudhuffushi",
+  "Addu City": "S. Hithadhoo",
+};
+
+/** Make the areas table match areas-data.ts: add/refresh every entry, move old names over, drop unused leftovers. */
+function syncAreas(conn: Database.Database) {
+  const upsert = conn.prepare(
+    `INSERT INTO areas (name, sort, kind, atoll, keywords) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(name) DO UPDATE SET sort = excluded.sort, kind = excluded.kind, atoll = excluded.atoll, keywords = excluded.keywords`,
+  );
+  conn.transaction(() => {
+    AREA_DATA.forEach((a, i) => upsert.run(a.name, i, a.kind, a.atoll, a.keywords));
+    for (const [from, to] of Object.entries(RENAMED)) {
+      conn.prepare("UPDATE heroes SET area = ? WHERE area = ?").run(to, from);
+      conn.prepare("UPDATE requests SET area = ? WHERE area = ?").run(to, from);
+    }
+    const keep = new Set(AREA_DATA.map((a) => a.name));
+    const used = conn.prepare("SELECT 1 FROM heroes WHERE area = ? UNION SELECT 1 FROM requests WHERE area = ?");
+    for (const { name } of conn.prepare("SELECT name FROM areas").all() as { name: string }[]) {
+      if (!keep.has(name) && !used.get(name, name)) conn.prepare("DELETE FROM areas WHERE name = ?").run(name);
+    }
+  })();
+}
+let migrated = false;
+
+export function db(): Database.Database {
+  if (g.__eheeDb) {
+    // a dev-server reload keeps the old connection: make sure it has the latest columns
+    if (!migrated) { migrate(g.__eheeDb); migrated = true; }
+    return g.__eheeDb;
+  }
+  const file = path.resolve(process.env.DATABASE_PATH || "./data/ehee.db");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const conn = new Database(file);
+  conn.pragma("journal_mode = WAL");
+  conn.pragma("foreign_keys = ON");
+  conn.pragma("busy_timeout = 5000");
+  conn.exec(SCHEMA);
+  migrate(conn);
+  migrated = true;
+  g.__eheeDb = conn;
+  return conn;
+}
+
+/** Locations with their kind, atoll and search words — for the island picker. */
+export function listAreaOptions(): AreaOption[] {
+  return db().prepare("SELECT name, kind, atoll, keywords FROM areas ORDER BY sort, name").all() as AreaOption[];
+}
+
+export function listAreas(): string[] {
+  return (db().prepare("SELECT name FROM areas ORDER BY sort, name").all() as { name: string }[]).map((r) => r.name);
+}
+
+export function getRequest(id: number): RequestRow | undefined {
+  return db().prepare("SELECT * FROM requests WHERE id = ?").get(id) as RequestRow | undefined;
+}
+
+export function getHero(id: number): HeroRow | undefined {
+  return db().prepare("SELECT * FROM heroes WHERE id = ?").get(id) as HeroRow | undefined;
+}
+
+export const now = () => Date.now();

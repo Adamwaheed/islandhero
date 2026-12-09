@@ -1,0 +1,19 @@
+# dependencies and builds
+node_modules
+.next
+.next-server
+.deploy-stage
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets — never commit these
+.env
+.env.local
+.env.*.local
+.env.backup*
+
+# local data and scratch
+data/*
+!data/.gitkeep
+_to_delete
+.DS_Store

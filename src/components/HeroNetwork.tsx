@@ -1,0 +1,163 @@
+"use client";
+import * as d3 from "d3";
+import { useEffect, useRef, useState } from "react";
+import { api } from "@/lib/client";
+import type { NetworkData } from "@/lib/queries";
+
+/*
+ * Disjoint force-directed graph: one cluster per location, no links between locations.
+ * Each location's hub is held in its own slot of the panel so clusters never pile up on narrow screens.
+ * Polls /api/network every 8 s and adds new Heroes without restarting the layout.
+ */
+const PAL = ["#3cc6c2", "#ff9f6b", "#f2c94c", "#8fb3ff", "#c99cff", "#7ee081", "#ff8fb1", "#9be7ff"];
+
+type N = d3.SimulationNodeDatum & {
+  id: string; hub: boolean; group: string; label: string;
+  linked?: boolean; helping?: boolean; alertedAt?: number | null;
+};
+type L = d3.SimulationLinkDatum<N>;
+
+export default function HeroNetwork({ initial }: { initial: NetworkData }) {
+  const [data, setData] = useState(initial);
+  const me = useRef<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const state = useRef<{ nodes: N[]; links: L[]; byId: Map<string, N>; sim?: d3.Simulation<N, L>; redraw?: () => void }>({
+    nodes: [], links: [], byId: new Map(),
+  });
+
+  useEffect(() => {
+    const refresh = () => api<NetworkData>("/api/network").then(setData).catch(() => {});
+    const id = setInterval(refresh, 8000);
+    // JoinHero announces a new Hero so we can ring them and refresh at once
+    const onJoined = (e: Event) => { me.current = (e as CustomEvent<number>).detail; refresh(); };
+    window.addEventListener("ehee:joined", onJoined);
+    return () => { clearInterval(id); window.removeEventListener("ehee:joined", onJoined); };
+  }, []);
+
+  // build the SVG and simulation once
+  useEffect(() => {
+    const el = box.current!;
+    const svg = d3.select(el).append("svg");
+    const gL = svg.append("g"), gN = svg.append("g"), gT = svg.append("g");
+    const s = state.current;
+    let W = 600, H = 400;
+    const areasRef = () => [...new Set(s.nodes.filter((n) => n.hub).map((n) => n.group))];
+    const color = (g: string) => PAL[Math.max(0, areasRef().indexOf(g)) % PAL.length];
+
+    const slot = (g: string): [number, number] => {
+      const areas = areasRef(), i = Math.max(0, areas.indexOf(g));
+      const cols = W >= 560 ? 3 : 2, rows = Math.max(1, Math.ceil(areas.length / cols));
+      const c = i % cols, r = Math.floor(i / cols), off = (r % 2 ? 0.18 : -0.18) * (cols === 3 ? 1 : 0.5);
+      return [((c + 0.5) / cols - 0.5 + off / cols) * W, ((r + 0.5) / rows - 0.5) * (H - 30) + 12];
+    };
+
+    const sim = d3.forceSimulation<N, L>()
+      .force("link", d3.forceLink<N, L>().id((d) => d.id))
+      .force("charge", d3.forceManyBody<N>().distanceMax(140))
+      .force("collide", d3.forceCollide<N>())
+      .force("x", d3.forceX<N>())
+      .force("y", d3.forceY<N>());
+    s.sim = sim;
+
+    const tune = () => {
+      const r = el.getBoundingClientRect();
+      W = r.width; H = r.height;
+      svg.attr("viewBox", [-W / 2, -H / 2, W, H].join(" "));
+      const S = Math.max(0.6, Math.min(1, W / 680));
+      (sim.force("link") as d3.ForceLink<N, L>).distance((l) => ((l.target as N).hub || (l.source as N).hub ? 34 : 26) * S).strength(0.9);
+      (sim.force("charge") as d3.ForceManyBody<N>).strength((d) => (d.hub ? -260 : -45) * S * S);
+      (sim.force("collide") as d3.ForceCollide<N>).radius((d) => (d.hub ? 22 : 9) * Math.max(0.8, S));
+      (sim.force("x") as d3.ForceX<N>).x((d) => slot(d.group)[0]).strength((d) => (d.hub ? 0.25 : 0.06));
+      (sim.force("y") as d3.ForceY<N>).y((d) => slot(d.group)[1]).strength((d) => (d.hub ? 0.25 : 0.06));
+      sim.alpha(0.4).restart();
+    };
+
+    const drag = d3.drag<SVGGElement, N>()
+      .on("start", (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
+      .on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; });
+
+    let linkSel = gL.selectAll<SVGLineElement, L>("line");
+    let nodeSel = gN.selectAll<SVGGElement, N>("g");
+    let labelSel = gT.selectAll<SVGTextElement, N>("text");
+
+    s.redraw = () => {
+      linkSel = gL.selectAll<SVGLineElement, L>("line").data(s.links).join("line");
+      nodeSel = gN.selectAll<SVGGElement, N>("g").data(s.nodes, (d) => d.id).join((en) => {
+        const g = en.append("g");
+        g.append("circle");
+        g.append("title");
+        return g;
+      }).call(drag);
+      const nowMs = Date.now();
+      nodeSel
+        .attr("class", (d) => [d.hub ? "hub" : "", !d.hub && !d.linked ? "unlinked" : "", d.helping ? "helping" : "",
+          !d.helping && d.alertedAt && nowMs - d.alertedAt < 60000 ? "alert" : "", d.id === `h${me.current}` && !d.helping ? "me" : ""].join(" "));
+      nodeSel.select("circle").attr("r", (d) => (d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
+        .style("stroke", (d) => (d.hub ? color(d.group) : null));
+      nodeSel.select("title").text((d) => (d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
+      labelSel = gT.selectAll<SVGTextElement, N>("text").data(s.nodes.filter((d) => d.hub), (d) => d.id).join("text").attr("text-anchor", "middle").text((d) => d.label);
+      sim.nodes(s.nodes);
+      (sim.force("link") as d3.ForceLink<N, L>).links(s.links);
+      tune();
+    };
+
+    sim.on("tick", () => {
+      const mx = W / 2 - 16, my = H / 2 - 16;
+      for (const d of s.nodes) { d.x = Math.max(-mx, Math.min(mx, d.x ?? 0)); d.y = Math.max(-my + 18, Math.min(my, d.y ?? 0)); }
+      linkSel.attr("x1", (d) => (d.source as N).x!).attr("y1", (d) => (d.source as N).y!).attr("x2", (d) => (d.target as N).x!).attr("y2", (d) => (d.target as N).y!);
+      nodeSel.attr("transform", (d) => `translate(${d.x},${d.y})`);
+      labelSel.attr("x", (d) => d.x!).attr("y", (d) => d.y! - 16);
+    });
+
+    const ro = new ResizeObserver(tune);
+    ro.observe(el);
+    return () => { ro.disconnect(); sim.stop(); svg.remove(); };
+  }, []);
+
+  // merge data into the graph
+  useEffect(() => {
+    const s = state.current;
+    for (const a of data.areas) {
+      if (!s.byId.has(`a:${a}`)) {
+        const n: N = { id: `a:${a}`, hub: true, group: a, label: a };
+        s.nodes.push(n); s.byId.set(n.id, n);
+      }
+    }
+    for (const h of data.heroes) {
+      const id = `h${h.id}`;
+      const existing = s.byId.get(id);
+      if (existing) { Object.assign(existing, { linked: h.linked, helping: h.helping, alertedAt: h.alertedAt }); continue; }
+      const hub = s.byId.get(`a:${h.area}`);
+      if (!hub) continue;
+      const mates = s.nodes.filter((m) => !m.hub && m.group === h.area);
+      const n: N = { id, hub: false, group: h.area, label: h.nickname, linked: h.linked, helping: h.helping, alertedAt: h.alertedAt,
+        x: hub.x != null ? hub.x + (Math.random() - 0.5) * 30 : undefined, y: hub.y != null ? hub.y + (Math.random() - 0.5) * 30 : undefined };
+      s.nodes.push(n); s.byId.set(id, n);
+      const comp = [hub, ...mates], k = mates.length;
+      s.links.push({ source: id, target: comp[k < 3 ? 0 : (k * 7 + 3) % comp.length].id });
+      if (k > 4 && k % 4 === 1) s.links.push({ source: id, target: comp[(k * 5 + 1) % comp.length].id });
+    }
+    s.redraw?.();
+  }, [data]);
+
+  return (
+    <div className="cl">
+      <div className="hd">
+        <div className="st">
+          <span><b>{data.heroes.length}</b>heroes</span>
+          <span><b>{data.areas.length}</b>{data.areas.length === 1 ? "location" : "locations"}</span>
+          <span><b>{data.open}</b>open</span>
+        </div>
+      </div>
+      <div className="fig" ref={box} aria-label="Heroes grouped by location; drag a dot to move it">
+        {!data.heroes.length && <div className="empty">No Heroes yet. Be the first to join below.</div>}
+      </div>
+      <div className="leg">
+        {data.areas.map((a, i) => <span key={a}><i style={{ background: PAL[i % PAL.length] }} />{a}</span>)}
+        <span><i style={{ background: "#1b2430", boxShadow: "0 0 0 2px #ff5a6b" }} />Alerted in the last minute</span>
+        <span><i style={{ background: "#fff", boxShadow: "0 0 0 2px #3cc6c2" }} />Helping now</span>
+      </div>
+    </div>
+  );
+}

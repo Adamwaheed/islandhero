@@ -1,0 +1,180 @@
+# Registered tourist resorts — Ministry of Tourism registry (tourism.gov.mv/en/registered/facilities, resorts), read 9 Dec 2026
+# name~atoll~island[~status]   status: UD = under development, No = not operating
+Aanugandu Island Resort~K~Aanugan'du Finolhu
+Adaaran Club Rannalhi~K~Rannalhi
+Adaaran Prestige Vadoo~K~Vaadhoo
+Adaaran Select Hudhuranfushi~K~Lhohifushi
+Adaaran Select Meedhupparu~R~Meedhupparu
+Alila Kothaifaru Maldives~R~Kothaifaru
+Alimatha Aquatic Resort~V~Alimatha
+Ananea Madivaru Maldives~AA~Etheremadivaru
+Anantara Kihavah Villas~B~Kihavah Huravalhi
+Anantara Resort and Spa Maldives~K~Dhigufinolhu
+Anantara Veli and Naladhu~K~Veligan'du Huraa
+Angaga Island Resort and Spa~ADh~Angaga
+Angsana Resort & Spa Maldives - Velavaru~Dh~Velavaru
+Atmosphere Kanifushi Maldives~Lh~Kanifushi
+Avani + Fares Maldives~B~Fares
+Ayada Maldives~GDh~Magudhdhuvaa
+Baglioni Resort Maldives~Dh~Maagau~UD
+Bandos Maldives~K~Bandos
+Banyan Tree Maldives Vabbinfaru~K~Vabbinfaru
+Baros Maldives~K~Baros
+Bolifushi Island Resort~K~Bolifushi
+Brennia Kottefaru~R~Kottefaru
+Canareef Resort Maldives~S~Herethere
+Centara Mirage Lagoon & Centara Grand Lagoon Maldives~K~
+Centara Ras Fushi Resort & Spa~K~Giraavaru
+Cheval Blanc Randheli~N~Randheli
+Cinnamon Dhonveli Maldives~K~Kanuoiy Huraa
+Cinnamon Hakuraa Huraa Maldives~M~Hakuraahuraa
+Cinnamon Velifushi Maldives~V~Aarah
+Club Med Finolhu Villas~K~Gasfinolhu
+Club Med Kanifinolhu~K~Kanifinolhu
+Coco Bodu Hithi~K~Boduhithi
+Coco Palm Dhunikolhu~B~Dhunikolhu
+Cocoa Island~K~Makunufushi
+Cocogiri Island Resort~V~Vashugiri
+Cocoon Maldives~Lh~Ookolhu Finolhu
+Como Maalifushi~Th~Male'fushi
+Conrad Maldives Rangali Island~ADh~Rangalifinolhu
+Constance Halaveli Resort~AA~Halaveli
+Constance Moofushi Resort~ADh~Moofushi
+Cora Cora Maldives~R~Maamigili
+Dhawa Ihuru~K~Ihuru
+Dheruhfinolhu by Jawakara Islands Maldives~Lh~Dheruhfinolhu
+Dhiggiri Tourist Resort~V~Dhiggiri
+Dhigufaru Island Resort~B~Dhigufaruvinagandu
+Diamonds Athuruga Beach & Water Villas~ADh~Athurugau
+Diamonds Thudufushi Beach & Water Villas~ADh~Thundufushi
+Dreamland - The Unique Sea & Lake Resort~B~Hirundhoo
+Drift Theluveliga Retreat~ADh~Theluveliga
+Dusit Thani Maldives~B~Mudhdhoo
+dusitD2 Feydhoo Maldives~K~Feydhoo Finolhu
+Ellaidhoo Maldives by Cinnamon~AA~Ellaidhoo
+Embudhu Village~K~Embudhu
+Emerald Faarufushi Resort & Spa~R~Faarufushi
+Emerald Maldives Resort & Spa Fasmendhoo~R~Fasmendhoo
+Eri Maldives~K~Eriyadhu
+Fihaalhohi Maldives~K~Fihaalhohi
+Filitheyo Island Resort~F~Filitheyo
+Finolhu Baa Atoll Maldives~B~Kanufushi
+Four Seasons Private Island Maldives at Voavah~B~Voavah
+Four Seasons Resort Maldives at Kuda Huraa~K~Kuda Huraa
+Four Seasons Resort Maldives at Landaa Giraavaru~B~Landaa Giraavaru
+Furaveri Maldives~R~Furaveri
+Fushifaru Maldives~Lh~Fushifaru
+Gangehi Island Resort~AA~Gangehi
+Gili Lankanfushi~K~Lankanfushi
+Grand Park Kodhipparu Maldives~K~Kodhipparu
+Hard Rock Hotel Maldives~K~Akasdhoo
+Heritance Aarah~R~Aarah
+Hilton Maldives Amingiri Resort & Spa~K~Kohdhipparu Lagoon
+Holiday Inn Resort Kandooma Maldives~K~Kandoomafushi
+Hondaafushi Island Resort~HDh~Hondaafushi
+Hurawalhi Island Resort~Lh~Huravalhi
+Huvafenfushi Maldives~K~Nakatchafushi
+InterContinental Maldives Maamunagau Resort~R~Maamunagau
+JA Manafaru~HA~Manafaru
+Joali Being Bodufushi~R~Bodufushi
+Joali Muravandhoo~R~Muravandhoo
+Joy Island~K~
+Jumeirah Maldives Olhahali Island~K~Olhahali
+JW Marriott Kaafu Atoll Island Resort~K~Hathaafinolhu
+JW Marriott Maldives Resort & Spa~Sh~Vagaru
+Kagi Maldives Resort and Spa~K~Kagi
+Kandima Maldives~Dh~Kadinma
+Kandolhu Maldives~AA~Kandholhudhoo
+Komandoo Island Resort~Lh~Komandoo
+Kuda Villingili Resort Maldives~K~Kudavillingili
+Kudadoo Maldives Private Island~Lh~Kudadhoo
+Kudafushi Resort & Spa~R~Kudafushi
+Kuredhivaru Resort and Spa~N~Kuredhivaru
+Kuredu Island Resort~Lh~Kuredu
+Kurumba Maldives~K~Vihamanaafushi
+Le Méridien Maldives Resort & Spa~Lh~Thilamaafushi
+Lily Beach Resort~ADh~Huvahendhoo
+LUX* South Ari Atoll~ADh~Dhidhdhoofinolhu
+Maayafushi Tourist Resort~AA~Maayafushi
+Mabinhura by Jawakara Islands Maldives~Lh~Maabinhuraa
+Machchafushi Island Resort & Spa Maldives~ADh~Machchafushi
+Madifushi Private Island~M~Madifushi
+Makunudu Island~K~Makunudhoo
+Malahini Kuda Bandos~K~Kuda Bandos
+Medhufushi Island Resort~M~Medhufushi
+Meeru Maldives Resort Island~K~Meerufenfushi
+Melia Whale Lagoon Maldives~ADh~Bodufinolhu
+Meyyafushi Maldives~Lh~Meyyafushi
+Milaidhoo Island Maldives~B~Milaidhoo
+Nala Maldives by Jawakara~Lh~Innahuraa
+NH Collection Maldives Havodda Resort~GDh~Havodda
+NH Collection Maldives Reethi Resort~B~Fonimagoodhoo
+nH Maldives Kuda Rah Resort~ADh~Kudarah
+Nika Island Resort and Spa~AA~Kudafolhudhoo
+Nilaa Coral Island Maldives~GDh~Kodegalaa
+Niva Dhigali Maldives~R~Dhigali
+Niva Kuramathi Maldives~AA~Kuramathi
+Niva Velassaru Maldives~K~Velassaru
+Niyama Maldives~Dh~Embudhufushi
+Noku Maldives~N~Kudafunafaru
+Nooe Maldives Kunavashi~V~Kunaavashi
+Nova Maldives~ADh~Vakarufalhi
+Oaga Art Resort~K~Maaranfushi~UD
+OBLU by Atmosphere at Helengeli~K~Helengeli
+OBLU Select by Atmosphere at Sangeli~K~Akirifushi
+One&Only Reethi Rah~K~Medhufinolhu
+Outrigger Maldives Maafushivaru Resort~ADh~Maafushivaru
+OZEN by Atmosphere at Maadhoo~K~Maadhoo
+Park Hyatt Maldives Hadahaa~GA~Hadahaa
+Patina Maldives, Fari Islands~K~Fari Veli Huraa
+Pullman Maldives Maamutaa Resort~GA~Maamutaa
+Raaya by Atmosphere~R~Kudakurathu
+Radisson Blu Resort Maldives~ADh~Huruelhi
+Rah Gili Maldives~K~Mahaana Elhi Huraa
+Rahaa Resort~L~Kudafares
+Reethi Faru Resort~R~Filaidhoo
+Riu Atoll & Riu Palace Maldivas~Dh~Maafushi
+Robinson Maldives~GA~Funamauddaa
+Robinson Noonu~N~Orivaru
+Royal Island Resort and Spa~B~Horubadhoo
+Saii Lagoon Maldives~K~Eh'mafushi
+Sandies Bathala~AA~Bathala
+Shangri-La Villingili Maldives~S~Villingili
+Sheraton Maldives Full Moon Resort & Spa~K~Furanafushi
+Sirru Fen Fushi Private Lagoon Resort~Sh~Gaakoshibee
+Six Senses Kanuhura~Lh~Kanuhuraa
+Six Senses Laamu~L~Olhuveli
+Siyam World Maldives~N~Dhigurah
+SO/ Maldives~K~
+Soneva Fushi~B~Kunfunadhoo
+Soneva Jani~N~Medhufaru
+Soneva Secret~HDh~Dhipparufushi
+South Palm Resort Maldives~S~Ismehelahera~No
+Summer Island Maldives~K~Ziyaaraiyfushi
+Sun Siyam Iru Fushi Maldives~N~Medhafushi
+Sun Siyam Iru Veli Maldives~Dh~Aluvifushi
+Sun Siyam Olhuveli Maldives~K~Olhuveli
+Sun Siyam Vilu Reef Maldives~Dh~Meedhuffushi
+Taj Coral Reef Resort and Spa~K~Hembadhu
+Taj Exotica Resort & Spa Maldives~K~Embudhu Finolhu
+The Halcyon Private Isles Maldives~GA~Meradhoo
+The Nautilus Maldives~B~Thiladhoo
+The Residence Maldives at Falhumaafushi~GA~Falhumaafushi
+The Residence Maldives at Dhigurah~GA~Dhigurah
+The Ritz-Carlton Maldives, Fari Islands~K~Fari Kandu Huraa
+The St. Regis Vommuli Resort, Maldives~Dh~Vommuli
+The Standard Huruvalhi Maldives~R~Huruvalhi
+The Westin Maldives Miriandhoo Resort~B~Miriandhoo
+Thulhagiri Island Resort & Spa~K~Thulhaagiri
+V Villas Maldives at Mirihi~ADh~Mirihi
+Vakkaru Maldives~B~Vakkaru
+Varu Island Resort~K~Madivaru
+Velaa Private Island Maldives~N~Fushivelaavaru
+Veligandu Maldives Resort Island~AA~Veligan'du
+Vilamendhoo Island Resort~ADh~Vilamendhoo
+Villa Nautica Paradise Island~K~Lankanfinolhu
+Villa Park Sun Island~ADh~Nalaguraidhoo
+W Maldives~AA~Fesdhoo
+Waldorf Astoria Maldives Ithaafushi~K~Ithaafushi
+Yash Nature Resort~Dh~Dhoores
+You & Me Maldives~R~Uthurumaafaru

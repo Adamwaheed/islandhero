@@ -1,0 +1,21 @@
+# Inhabited (administrative) islands — Statistical Yearbook of Maldives 2026, table 3.5 (statisticsmaldives.gov.mv)
+HA Baarah|Dhidhdhoo|Filladhoo|Hoarafushi|Ihavandhoo|Kelaa|Maarandhoo|Mulhadhoo|Muraidhoo|Thakandhoo|Thuraakunu|Uligamu|Utheemu|Vashafaru
+HDh Finey|Hanimaadhoo|Hirimaradhoo|Kulhudhuffushi|Kumundhoo|Kuribi|Makunudhoo|Naivaadhoo|Nellaidhoo|Neykurendhoo|Nolhivaramu|Nolhivaranfaru|Vaikaradhoo
+Sh Bilehffahi|Feevah|Feydhoo|Foakaidhoo|Funadhoo|Goidhoo|Kaditheemu|Komandoo|Lhaimagu|Maaugoodhoo|Maroshi|Milandhoo|Narudhoo|Noomaraa
+N Fodhdhoo|Henbadhoo|Holhudhoo|Kedhikulhudhoo|Kudafari|Landhoo|Lhohi|Maafaru|Maalhendhoo|Magoodhoo|Manadhoo|Miladhoo|Velidhoo
+R Agolhitheemu|Alifushi|Dhuvaafaru|Fainu|Hulhudhuffaaru|Iguraidhoo|Innamaadhoo|Kandolhudhoo|Kinolhas|Maakurathu|Maduvvari|Meedhoo|Rasgetheemu|Rasmaadhoo|Ugoofaaru|Vaadhoo
+B Dharavandhoo|Dhonfanu|Eydhafushi|Fehendhoo|Fulhadhoo|Goidhoo|Hithaadhoo|Kamadhoo|Kendhoo|Kihaadhoo|Kudarikilu|Maalhos|Thulhaadhoo
+Lh Hinnavaru|Kurendhoo|Naifaru|Olhuvelifushi
+K Dhiffushi|Gaafaru|Gulhi|Guraidhoo|Himmafushi|Huraa|Kaashidhoo|Maafushi|Thulusdhoo
+AA Bodufolhudhoo|Feridhoo|Himandhoo|Maalhos|Mathiveri|Rasdhoo|Thoddoo|Ukulhas
+ADh Dhagethi|Dhidhdhoo|Dhigurah|Fenfushi|Hangnameedhoo|Kuburudhoo|Maamigili|Mahibadhoo|Mandhoo|Omadhoo
+V Felidhoo|Fulidhoo|Keyodhoo|Rakeedhoo|Thinadhoo
+M Dhiggaru|Kolhufushi|Maduvvari|Mulah|Muli|Naalaafushi|Raimandhoo|Veyvah
+F Biledhdhoo|Dharaboodhoo|Feeali|Magoodhoo|Nilandhoo
+Dh Badidhoo|Hulhudheli|Kudahuvadhoo|Maaeboodhoo|Meedhoo|Ribudhoo|Vaanee
+Th Buruni|Dhiyamigili|Gaadhiffushi|Guraidhoo|Hirilandhoo|Kadoodhoo|Kibidhoo|Madifushi|Omadhoo|Thimarafushi|Vandhoo|Veymandoo|Vilufushi
+L Dhabidhoo|Fonadhoo|Gamu|Hithadhoo|Isdhoo|Kalaidhoo|Kunahandhoo|Maabaidhoo|Maamendhoo|Maavah|Mundoo
+GA Dhaandhoo|Dhevvadhoo|Gemanafushi|Kanduhulhudhoo|Kodey|Kolamaafushi|Maamendhoo|Nilandhoo|Viligili
+GDh Fares-Maathodaa|Fiyoari|Gadhdhoo|Hoadedhdhoo|Madaveli|Nadallaa|Rathafandhoo|Thinadhoo|Vaadhoo
+Gn Fuvahmulah
+S Feydhoo|Hithadhoo|Hulhudhoo|Maradhoo|Maradhoo-Feydhoo|Meedhoo
