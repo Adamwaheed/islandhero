@@ -1,5 +1,6 @@
 import { listAreas } from "@/lib/db";
 import { parseDetails } from "@/lib/details";
+import { parseHeroOptions } from "@/lib/heroes";
 import { issueOtp } from "@/lib/otp";
 import { clientOf, HttpError, jsonError, normalizePhone } from "@/lib/util";
 
@@ -8,7 +9,7 @@ export const runtime = "nodejs";
 /**
  * Step 1 of both flows: validate the form and text a code.
  * purpose "request": {text, area, phone} plus the optional category, urgency, needs, place (see lib/details.ts)
- * purpose "hero":    {nickname, area, phone}
+ * purpose "hero":    {nickname, area, phone} plus inPerson, byPhone, role, langs (see lib/heroes.ts)
  * purpose "login":   {phone} — sign in to see your requests
  */
 export async function POST(req: Request) {
@@ -32,7 +33,8 @@ export async function POST(req: Request) {
     if (purpose === "hero") {
       const nickname = String(body.nickname || "").trim().replace(/\s+/g, " ");
       if (nickname.length < 2 || nickname.length > 24) throw new HttpError(400, "Your nickname should be 2 to 24 characters.");
-      return Response.json(await issueOtp(phone, "hero", { nickname, area }, client));
+      const options = parseHeroOptions(body);
+      return Response.json(await issueOtp(phone, "hero", { nickname, area, ...options }, client));
     }
     throw new HttpError(400, "Unknown purpose.");
   } catch (e) {

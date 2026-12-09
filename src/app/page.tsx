@@ -2,6 +2,7 @@ import AskForm from "@/components/AskForm";
 import Feed from "@/components/Feed";
 import HeroNetwork from "@/components/HeroNetwork";
 import JoinHero from "@/components/JoinHero";
+import { activeAlert } from "@/lib/alert";
 import { listAreaOptions } from "@/lib/db";
 import { getDict } from "@/lib/i18n/server";
 import { listPublicRequests, networkData } from "@/lib/queries";
@@ -19,7 +20,7 @@ export default async function Home() {
         <div className="askw">
           <h1>{h.h1}</h1>
           <p className="muted">{h.lead}</p>
-          <AskForm areas={areas} />
+          <AskForm areas={areas} red={activeAlert()?.level === "red"} />
           <p className="sos">
             {t.sos.first} <b>{t.sos.ambulance}</b> · <b>{t.sos.fire}</b> · <b>{t.sos.police}</b> · <b>{t.sos.coast}</b>
           </p>

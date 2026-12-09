@@ -94,6 +94,16 @@ All interface text lives in `src/lib/i18n/en.ts` and `src/lib/i18n/dv.ts`. TypeS
 - **Font:** Faruma, from the visitor's device when installed, otherwise served from `public/fonts/faruma`. The file has a copyright line (Office of the President, 2002) but no licence text; see `public/fonts/faruma/README.txt` before deploying, and how to stop serving it. Noto Sans Thaana (SIL Open Font License, `public/fonts/noto-sans-thaana`) is the backup.
 - **Not translated yet:** Telegram alerts and SMS (a Thaana SMS fits about 70 characters instead of 160, so it costs more), and island names.
 
+### Phone helpers, red warnings and escalation
+
+Heroes choose how they help when they join: **in person** (on their island) and/or **by phone** (from anywhere), with an optional self-declared role (counsellor, doctor, nurse / health worker, psychologist) and the languages they can help in. In Telegram, `/phone` and `/inperson` switch each on or off and `/status` shows both.
+
+- **Normal times:** every Hero gets every request. "Someone to talk to" requests go to phone helpers (to everyone if there are none yet).
+- **Red warning** (`npm run alert -- set red …`): new requests go to phone helpers only, with "don't go outside, call them now". They are held for in-person Heroes and sent to them, marked "the storm has eased", within a minute of the warning dropping below red.
+- **Nobody accepts** (checked every minute, see `src/lib/escalation.ts`): a reminder to the Heroes after `ESCALATE_REMIND_MIN`, an SMS to the person after `ESCALATE_SMS_MIN`, and the request to the coordinator chat `ESCALATION_CHAT_ID` after `ESCALATE_COORD_MIN`. If nobody could be alerted at all, the coordinator gets it straight away.
+
+Roles are self-declared and shown that way; nobody checks them yet.
+
 ### Weather alert banner
 
 During a storm, show the official Maldives Meteorological Service alert at the top of every page. Copy the level and wording from the Met Service; never write your own forecast.

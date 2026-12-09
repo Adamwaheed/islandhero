@@ -17,7 +17,7 @@ function Card({ r }: { r: PublicRequest }) {
         </span>
       </div>
       <div className="t" dir="auto">{r.text}</div>
-      <div className="m"><span><bdi>{r.area}</bdi> · {ago(r.createdAt, t)}</span><span>{r.hero ? <bdi>{r.hero}</bdi> : t.common.phoneHidden}</span></div>
+      <div className="m"><span><bdi>{r.area}</bdi> · {ago(r.createdAt, t)}</span><span>{r.hero ? <><bdi>{r.hero}</bdi>{r.heroRole && <> · {t.roleSelf(t.roles[r.heroRole] ?? r.heroRole)}</>}</> : t.common.phoneHidden}</span></div>
     </a>
   );
 }

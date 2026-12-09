@@ -1,4 +1,6 @@
+import { activeAlert } from "./alert";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
+import { ROLE_WORD } from "./heroes";
 import { sendSmsSafe as sendSms } from "./sms";
 import { answerCallback, editMessage, isRealChat, sendMessage, telegramIsSimulated, type Keyboard } from "./telegram";
 import { urgencyRank } from "./details";
@@ -20,10 +22,23 @@ const withLine = (r: RequestRow) => {
   return words.length ? `With them: ${e(words.join(", "))}\n` : "";
 };
 
+export const TALK = "Someone to talk to";
+
+/** A red weather warning is on: in-person Heroes stay inside, only phone helpers are alerted. */
+export const isRed = () => activeAlert()?.level === "red";
+
+/** Lines at the top of an alert that say what kind of help is wanted right now. */
+function noteLine(r: RequestRow, hero?: HeroRow) {
+  if (r.storm === 1 && hero?.by_phone) return "🔴 <b>Red warning: please don't go outside. Help by phone — call them now.</b>\n";
+  if (r.storm === 2) return "🟢 <b>The storm has eased.</b> This request is still waiting for help.\n";
+  if (r.category === TALK) return "💬 <b>They would like someone to talk to. Please call them.</b>\n";
+  return "";
+}
+
 /** Sent to every Hero. No phone number and no house or landmark: those go only to the Hero who accepts. */
-function alertText(r: RequestRow) {
+function alertText(r: RequestRow, hero?: HeroRow) {
   const urgency = r.urgency && URGENCY_LINE[r.urgency] ? `${URGENCY_LINE[r.urgency]}\n` : "";
-  return `<b>New help request ${r.code}</b>\n${urgency}${e(r.category)} · ${e(r.area)} · ${time(r.created_at)}\n${withLine(r)}\n${e(r.text)}`;
+  return `<b>New help request ${r.code}</b>\n${noteLine(r, hero)}${urgency}${e(r.category)} · ${e(r.area)} · ${time(r.created_at)}\n${withLine(r)}\n${e(r.text)}`;
 }
 
 const alertButtons = (r: RequestRow): Keyboard => [
@@ -44,30 +59,97 @@ function assignedText(r: RequestRow) {
   );
 }
 
-const heroLabel = (h: HeroRow) => `${h.nickname} from ${h.area}`;
+const heroLabel = (h: HeroRow) => `${h.nickname} from ${h.area}${h.role ? ` (${ROLE_WORD[h.role] ?? h.role}, self-declared)` : ""}`;
+
+/* ------------------------------------------------------------------ who gets an alert */
+
+const linkedHeroes = () =>
+  (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL").all() as HeroRow[])
+    // with a real bot, skip simulator / sample Heroes — Telegram can't reach them
+    .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
+
+/**
+ * Who should get this request now:
+ * - red warning (or a request still held from one): phone helpers only; in-person Heroes get it when it eases
+ * - "Someone to talk to": phone helpers (everyone, if there are no phone helpers yet)
+ * - otherwise: every Hero
+ */
+export function recipients(r: RequestRow, heroes = linkedHeroes()): HeroRow[] {
+  const phone = heroes.filter((h) => h.by_phone);
+  if (r.storm === 1) return phone;
+  if (r.category === TALK && phone.length) return phone;
+  return heroes;
+}
+
+async function alertHero(r: RequestRow, h: HeroRow) {
+  const id = await sendMessage(h.chat_id!, alertText(r, h), alertButtons(r));
+  db().prepare("INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)").run(r.id, h.id, h.chat_id, id);
+}
+
+/** What this Hero has switched on, and the commands to change it. */
+function helpWays(h: Pick<HeroRow, "in_person" | "by_phone">) {
+  const on = (x: number) => (x ? "✅ on" : "❌ off");
+  return (
+    `🚶 In person: ${on(h.in_person)} — /inperson to switch\n` +
+    `📞 By phone: ${on(h.by_phone)} — /phone to switch\n\n` +
+    `Phone helpers can help anyone, from anywhere, and are the only Heroes alerted during a red weather warning.`
+  );
+}
 
 /* ------------------------------------------------------------------ broadcast */
 
-/** Send a new request to every Hero who has linked Telegram. */
+/** Send a new request to the Heroes who should get it (see recipients). Marks it as held during a red warning. */
 export async function broadcastRequest(r: RequestRow): Promise<number> {
-  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL").all() as HeroRow[])
-    // with a real bot, skip simulator / sample Heroes — Telegram can't reach them
-    .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
-  const save = db().prepare(
-    "INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)",
-  );
+  if (isRed()) {
+    db().prepare("UPDATE requests SET storm = 1 WHERE id = ?").run(r.id);
+    r = { ...r, storm: 1 };
+  }
   let sent = 0;
   await Promise.all(
-    heroes.map(async (h) => {
+    recipients(r).map(async (h) => {
       try {
-        const id = await sendMessage(h.chat_id!, alertText(r), alertButtons(r));
-        save.run(r.id, h.id, h.chat_id, id);
+        await alertHero(r, h);
         sent++;
       } catch (err) {
         console.warn(`alert to hero ${h.id} failed`, err);
       }
     }),
   );
+  return sent;
+}
+
+/**
+ * After a red warning drops: send held requests to the in-person Heroes who haven't had them,
+ * marked "the storm has eased". Called by the escalation timer (lib/escalation.ts).
+ */
+export async function releaseHeld(): Promise<number> {
+  if (isRed()) return 0;
+  const held = db().prepare("SELECT * FROM requests WHERE storm = 1").all() as RequestRow[];
+  let sent = 0;
+  for (const req of held) {
+    db().prepare("UPDATE requests SET storm = 2 WHERE id = ?").run(req.id);
+    if (req.status !== "open") continue;
+    const r = { ...req, storm: 2 };
+    const already = new Set((db().prepare("SELECT hero_id FROM notifications WHERE request_id = ? UNION SELECT hero_id FROM declines WHERE request_id = ?").all(r.id, r.id) as { hero_id: number }[]).map((x) => x.hero_id));
+    for (const h of recipients(r).filter((h) => !already.has(h.id))) {
+      try { await alertHero(r, h); sent++; } catch (err) { console.warn(`release to hero ${h.id} failed`, err); }
+    }
+  }
+  return sent;
+}
+
+/** "Still waiting" reminder to the Heroes who got this request and haven't said no. Returns how many were sent. */
+export async function remindHeroes(r: RequestRow, waitedMin: number): Promise<number> {
+  const declined = new Set((db().prepare("SELECT hero_id FROM declines WHERE request_id = ?").all(r.id) as { hero_id: number }[]).map((x) => x.hero_id));
+  let sent = 0;
+  for (const n of notificationsFor(r.id).filter((n) => !declined.has(n.hero_id))) {
+    try {
+      await sendMessage(n.chat_id, `⏰ <b>Still waiting for a Hero</b> — ${e(r.code)}, ${waitedMin} min, ${e(r.area)}\n\n${e(r.text)}`, alertButtons(r));
+      sent++;
+    } catch (err) {
+      console.warn(`reminder to hero ${n.hero_id} failed`, err);
+    }
+  }
   return sent;
 }
 
@@ -93,13 +175,13 @@ export async function acceptRequest(heroId: number, requestId: number): Promise<
 
   for (const n of notificationsFor(requestId)) {
     if (n.hero_id === heroId) {
-      await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\n<b>You accepted this.</b>`);
+      await editMessage(n.chat_id, n.message_id, `${alertText(r, getHero(n.hero_id))}\n\n<b>You accepted this.</b>`);
     } else {
-      await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\nTaken by <b>${e(heroLabel(hero))}</b>. No action needed.`);
+      await editMessage(n.chat_id, n.message_id, `${alertText(r, getHero(n.hero_id))}\n\nTaken by <b>${e(heroLabel(hero))}</b>. No action needed.`);
     }
   }
   await sendMessage(hero.chat_id!, assignedText(r), [[{ text: "Mark as done", data: `done:${r.id}` }]]);
-  await sendSms(r.phone, `IslandHero: ${hero.nickname} from ${hero.area} accepted your request ${r.code} and will call you soon.`);
+  await sendSms(r.phone, `IslandHero: ${heroLabel(hero)} accepted your request ${r.code} and will call you soon.`);
   return "Thank you! The contact details are below.";
 }
 
@@ -109,7 +191,7 @@ export async function declineRequest(heroId: number, requestId: number): Promise
   db().prepare("INSERT OR IGNORE INTO declines (request_id, hero_id) VALUES (?, ?)").run(requestId, heroId);
   const n = notificationsFor(requestId).find((x) => x.hero_id === heroId);
   if (n && r.status === "open") {
-    await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\nYou said not possible. Thanks for letting us know.`);
+    await editMessage(n.chat_id, n.message_id, `${alertText(r, getHero(heroId))}\n\nYou said not possible. Thanks for letting us know.`);
   }
   return "No problem.";
 }
@@ -124,7 +206,7 @@ export async function completeRequest(heroId: number, requestId: number): Promis
   const hero = getHero(heroId)!;
   for (const n of notificationsFor(requestId)) {
     const tail = n.hero_id === heroId ? "<b>You completed this. Thank you, Hero.</b>" : `Completed by <b>${e(heroLabel(hero))}</b>.`;
-    await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\n${tail}`);
+    await editMessage(n.chat_id, n.message_id, `${alertText(r, getHero(n.hero_id))}\n\n${tail}`);
   }
   await sendSms(r.phone, `IslandHero: your request ${r.code} is marked as completed. We hope you are okay.`);
   return "Marked as done. Thank you!";
@@ -158,14 +240,34 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
       await sendMessage(
         chatId,
         `Welcome to IslandHero, <b>${e(hero.nickname)}</b>. You are now a Hero for ${e(hero.area)}.\n\n` +
-          `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.`,
+          `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.\n\n` +
+          helpWays(hero),
       );
-      // Catch up on requests still waiting for someone
+      // Catch up on requests still waiting for someone (only those this Hero should get now)
       // most urgent last, so it ends up at the bottom of the chat where the Hero looks first
+      const linked = { ...hero, chat_id: chatId };
       const open = (db().prepare("SELECT * FROM requests WHERE status = 'open' ORDER BY created_at DESC LIMIT 5").all() as RequestRow[])
+        .filter((r) => recipients(r, [linked]).length)
         .sort((a, b) => urgencyRank(b.urgency) - urgencyRank(a.urgency) || a.created_at - b.created_at);
-      const save = db().prepare("INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)");
-      for (const r of open) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
+      for (const r of open) await alertHero(r, linked);
+      return;
+    }
+    // Change how this Hero helps: /phone and /inperson switch each on or off; /status shows both
+    const me = db().prepare("SELECT * FROM heroes WHERE chat_id = ?").get(chatId) as HeroRow | undefined;
+    const cmd = /^\/(phone|inperson|status)\b/.exec(text)?.[1];
+    if (me && cmd) {
+      if (cmd !== "status") {
+        const col = cmd === "phone" ? "by_phone" : "in_person";
+        const next = { ...me, [col]: me[col] ? 0 : 1 };
+        if (!next.by_phone && !next.in_person) {
+          await sendMessage(chatId, "You need at least one way to help. To stop all alerts, block or stop this bot.");
+          return;
+        }
+        db().prepare(`UPDATE heroes SET ${col} = ? WHERE id = ?`).run(next[col], me.id);
+        await sendMessage(chatId, `Saved.\n\n${helpWays(next)}`);
+        return;
+      }
+      await sendMessage(chatId, helpWays(me));
       return;
     }
     const site = process.env.APP_URL || "the IslandHero website";

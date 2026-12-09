@@ -9,9 +9,10 @@ import OtpInput from "./OtpInput";
 import RequestStatus from "./RequestStatus";
 
 /** Category buttons, in the order people under stress are most likely to need them. */
-const CAT_BUTTONS = ["Flood or fire", "Food & water", "Medical", "Transport", "Elderly care", "Power out", "Other"];
+const CAT_BUTTONS = ["Flood or fire", "Food & water", "Medical", "Someone to talk to", "Transport", "Elderly care", "Power out", "Other"];
 
-export default function AskForm({ areas }: { areas: AreaOption[] }) {
+/** red: a red weather warning is on, so the request goes to phone helpers only (see lib/bot.ts). */
+export default function AskForm({ areas, red = false }: { areas: AreaOption[]; red?: boolean }) {
   const t = useT();
   const [step, setStep] = useState<"form" | "otp" | "live">("form");
   const [text, setText] = useState("");
@@ -194,6 +195,7 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
         )}
       </div>
       <div className="foot">
+        {red && <p className="stormnote" role="status">🔴 {t.ask.storm}</p>}
         <div className="err">{err}</div>
         <button className="btn" disabled={busy} onClick={send}>{busy ? (me ? t.common.sending : t.common.sendingCode) : t.ask.send}</button>
       </div>

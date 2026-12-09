@@ -51,6 +51,8 @@ export default function RequestStatus({ code, initial }: { code: string; initial
         {T.track.type} <b>{T.cats[r.category] ?? r.category}</b> <span className="muted">· {r.categoryBy === "person" ? T.track.byPerson : r.categoryBy === "ai" ? T.track.byAi : T.track.byKw}</span>
         {r.urgency && T.ask.urg[r.urgency] && <> · {T.track.soon} <b>{T.ask.urg[r.urgency]}</b></>}
       </p>
+      {r.status === "open" && r.storm === 1 && <p className="stormnote">🔴 {T.track.storm}</p>}
+      {r.status === "open" && !!r.nudged && <p className="nudge">⏰ {T.track.nudge}</p>}
       <ol className="tl">
         <li className="on">
           <span className="dot" />
@@ -59,7 +61,7 @@ export default function RequestStatus({ code, initial }: { code: string; initial
         <li className={r.status === "open" ? "now" : "on"}>
           <span className="dot" />
           <span>
-            <b>{r.status === "open" ? T.track.waiting : T.track.accepted(r.hero ?? "")}</b><br />
+            <b>{r.status === "open" ? T.track.waiting : T.track.accepted(r.hero ?? "")}</b>{r.heroRole && r.status !== "open" && <span className="muted small"> · {T.roleSelf(T.roles[r.heroRole] ?? r.heroRole)}</span>}<br />
             <span className="muted small">{r.status === "open" ? T.track.keepClose : `${T.track.willCall} · ${t(r.acceptedAt)}`}</span>
           </span>
         </li>

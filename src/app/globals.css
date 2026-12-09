@@ -372,16 +372,27 @@ fieldset.seg { margin: 0; min-width: 0; border-inline: 0; border-top: 0; }
 fieldset.seg legend { float: inline-start; width: 100%; padding: 0; }
 .lbl .opt, .seg label .opt { font-weight: 500; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; clear: both; }
-.seg .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 16px; border-radius: 999px;
+:is(.seg, .jc) .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 16px; border-radius: 999px;
   border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.seg .chip:hover { border-color: var(--ink); }
-.seg .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.seg .chip:has(input:focus-visible) { outline: 3px solid var(--lagoon); outline-offset: 2px; }
-.seg .chip[aria-pressed="true"], .seg .chip:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.seg .chip.u-now:has(input:checked) { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+:is(.seg, .jc) .chip:hover { border-color: var(--ink); }
+:is(.seg, .jc) .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+:is(.seg, .jc) .chip:has(input:focus-visible) { outline: 3px solid var(--lagoon); outline-offset: 2px; }
+:is(.seg, .jc) .chip[aria-pressed="true"], :is(.seg, .jc) .chip:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+:is(.seg, .jc) .chip.u-now:has(input:checked) { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .seg #place { font-size: 17px; }
 /* urgency on request cards */
 .pill.urg-now { background: var(--brand); color: var(--on-brand); }
 .pill.urg-hours { background: light-dark(#ffe0c2, #4a2a10); color: light-dark(#7a3a00, #ffbe85); }
 .pill.urg-today { background: var(--alt); color: var(--muted); }
 .rq .m .pills { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* "How can you help?" on the Hero form */
+fieldset.field.helpways { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+fieldset.field.helpways legend { padding: 0; margin-bottom: 6px; }
+/* red warning and "no Hero yet" notes */
+.stormnote { background: #b3001b; color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 600; margin: 0 0 12px; }
+.nudge { background: light-dark(#fff4c2, #3a2e00); color: light-dark(#3a2e00, #fff4c2); border-radius: 12px; padding: 10px 14px; font-weight: 600; margin: 10px 0; }
+
+/* keep typed text and the placeholder clear of the search icon in the boxed picker (both directions) */
+.ipick.boxed input { padding-inline-end: 40px; text-overflow: ellipsis; }
+.ipick:not(.boxed) input { text-overflow: ellipsis; }

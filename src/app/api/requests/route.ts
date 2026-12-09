@@ -1,5 +1,6 @@
 import { broadcastRequest } from "@/lib/bot";
 import { categorize } from "@/lib/classify";
+import { toCoordinator } from "@/lib/escalation";
 import { db, getRequest, listAreas, now } from "@/lib/db";
 import { parseDetails, type Details } from "@/lib/details";
 import { verifyOtp } from "@/lib/otp";
@@ -58,6 +59,8 @@ export async function POST(req: Request) {
     const reqCode = `R-${1000 + id}`;
     db().prepare("UPDATE requests SET code = ? WHERE id = ?").run(reqCode, id);
     const sent = await broadcastRequest(getRequest(id)!);
+    // nobody could be alerted (e.g. a red warning and no phone helpers yet): go to the coordinator straight away
+    if (sent === 0 && (await toCoordinator(getRequest(id)!, "no Hero could be alerted"))) db().prepare("UPDATE requests SET escalated_at = ? WHERE id = ?").run(now(), id);
     return Response.json({ code: reqCode, sent });
   } catch (e) {
     return jsonError(e);

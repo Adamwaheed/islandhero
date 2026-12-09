@@ -7,6 +7,12 @@ export type PublicRequest = {
   categoryBy: string;
   /** how soon: "now" | "hours" | "today" | null. Who is with them and the place are never public. */
   urgency: string | null;
+  /** the accepting Hero's self-declared role (counsellor, doctor, nurse, psychologist) or null */
+  heroRole: string | null;
+  /** 1 = posted during a red warning and still with phone helpers only; 2 = sent to everyone after it eased */
+  storm: number;
+  /** 1 = nobody accepted in time and the person was told by SMS (see lib/escalation.ts) */
+  nudged: number;
   area: string;
   status: string;
   hero: string | null;
@@ -19,6 +25,7 @@ export type PublicRequest = {
 const SELECT = `
 SELECT r.code, r.text, r.category, r.category_by AS categoryBy, r.urgency, r.area, r.status,
        CASE WHEN h.id IS NULL THEN NULL ELSE h.nickname || ' from ' || h.area END AS hero,
+       NULLIF(h.role, '') AS heroRole, r.storm, r.nudged_at IS NOT NULL AS nudged,
        r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt,
        (SELECT COUNT(*) FROM notifications n WHERE n.request_id = r.id) AS alerted
 FROM requests r LEFT JOIN heroes h ON h.id = r.hero_id`;

@@ -26,6 +26,12 @@ export type RequestRow = {
   needs: string;
   /** house or landmark; sent only to the Hero who accepts */
   place: string;
+  /** escalation steps already done (see lib/escalation.ts) */
+  reminded_at: number | null;
+  nudged_at: number | null;
+  escalated_at: number | null;
+  /** 0 normal · 1 posted during a red alert, in-person Heroes not alerted yet · 2 released after the storm eased */
+  storm: number;
 };
 
 export type HeroRow = {
@@ -37,6 +43,14 @@ export type HeroRow = {
   chat_id: string | null;
   linked_at: number | null;
   created_at: number;
+  /** 1 = will go out and help on their island */
+  in_person: number;
+  /** 1 = helps by phone, from anywhere (still alerted during a red alert) */
+  by_phone: number;
+  /** self-declared: counsellor | doctor | nurse | psychologist | "" */
+  role: string;
+  /** languages they can help in by phone, comma-separated: dv,en */
+  langs: string;
 };
 
 const SCHEMA = `
@@ -150,6 +164,13 @@ function migrate(conn: Database.Database) {
   if (!reqCols.includes("urgency")) conn.exec("ALTER TABLE requests ADD COLUMN urgency TEXT");
   if (!reqCols.includes("needs")) conn.exec("ALTER TABLE requests ADD COLUMN needs TEXT NOT NULL DEFAULT ''");
   if (!reqCols.includes("place")) conn.exec("ALTER TABLE requests ADD COLUMN place TEXT NOT NULL DEFAULT ''");
+  for (const col of ["reminded_at", "nudged_at", "escalated_at"]) if (!reqCols.includes(col)) conn.exec(`ALTER TABLE requests ADD COLUMN ${col} INTEGER`);
+  if (!reqCols.includes("storm")) conn.exec("ALTER TABLE requests ADD COLUMN storm INTEGER NOT NULL DEFAULT 0");
+  const heroCols = (conn.prepare("PRAGMA table_info(heroes)").all() as { name: string }[]).map((c) => c.name);
+  if (!heroCols.includes("in_person")) conn.exec("ALTER TABLE heroes ADD COLUMN in_person INTEGER NOT NULL DEFAULT 1");
+  if (!heroCols.includes("by_phone")) conn.exec("ALTER TABLE heroes ADD COLUMN by_phone INTEGER NOT NULL DEFAULT 0");
+  if (!heroCols.includes("role")) conn.exec("ALTER TABLE heroes ADD COLUMN role TEXT NOT NULL DEFAULT ''");
+  if (!heroCols.includes("langs")) conn.exec("ALTER TABLE heroes ADD COLUMN langs TEXT NOT NULL DEFAULT ''");
   if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");
   if (!areaCols.includes("atoll")) conn.exec("ALTER TABLE areas ADD COLUMN atoll TEXT NOT NULL DEFAULT ''");
   if (!areaCols.includes("keywords")) conn.exec("ALTER TABLE areas ADD COLUMN keywords TEXT NOT NULL DEFAULT ''");

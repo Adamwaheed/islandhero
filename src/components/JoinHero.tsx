@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { LANGS, ROLES } from "@/lib/heroes";
 import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
 import { useT } from "./Lang";
 import OtpInput from "./OtpInput";
 
-type Joined = { token: string; link: string; qrSvg: string; simulated: boolean; nickname: string; area: string };
+type Joined = { token: string; link: string; qrSvg: string; simulated: boolean; nickname: string; area: string; byPhone?: boolean };
 
 export default function JoinHero({ areas }: { areas: AreaOption[] }) {
   const t = useT();
@@ -14,6 +15,11 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
   const [area, setArea] = useState("");
   const [nickname, setNickname] = useState("");
   const [phone, setPhone] = useState("");
+  // how they can help (see lib/heroes.ts)
+  const [inPerson, setInPerson] = useState(true);
+  const [byPhone, setByPhone] = useState(false);
+  const [role, setRole] = useState("");
+  const [langs, setLangs] = useState<string[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [otpId, setOtpId] = useState("");
@@ -37,9 +43,10 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
     setErr("");
     if (!area) return setErr(t.ask.errArea);
     if (nickname.trim().length < 2) return setErr(t.join.errNick);
+    if (!inPerson && !byPhone) return setErr(t.join.errHow);
     setBusy(true);
     try {
-      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "hero", area, nickname, phone });
+      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "hero", area, nickname, phone, inPerson, byPhone, role: role || undefined, langs });
       setOtpId(r.otpId); setDevCode(r.devCode); setStep(2);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -68,6 +75,36 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
           <label className="field"><span className="lbl">{t.join.nick}</span>
             <input maxLength={24} placeholder={t.join.nickPh} dir="auto" value={nickname} onChange={(e) => setNickname(e.target.value)} />
           </label>
+          <fieldset className="field helpways">
+            <legend className="lbl">{t.join.howH}</legend>
+            <div className="chips">
+              <label className="chip"><input type="checkbox" checked={inPerson} onChange={(e) => setInPerson(e.target.checked)} />🚶 {t.join.inPerson}</label>
+              <label className="chip"><input type="checkbox" checked={byPhone} onChange={(e) => setByPhone(e.target.checked)} />📞 {t.join.byPhone}</label>
+            </div>
+            <p className="small muted" style={{ margin: "6px 0 0" }}>{t.join.howHint}</p>
+          </fieldset>
+          {byPhone && (
+            <>
+              <fieldset className="field helpways">
+                <legend className="lbl">{t.join.roleH} <span className="opt">{t.ask.optional}</span></legend>
+                <div className="chips">
+                  {ROLES.map((r) => (
+                    <button key={r} type="button" className="chip" aria-pressed={role === r} onClick={() => setRole(role === r ? "" : r)}>{t.roles[r]}</button>
+                  ))}
+                </div>
+                <p className="small muted" style={{ margin: "6px 0 0" }}>{t.join.roleHint}</p>
+              </fieldset>
+              <fieldset className="field helpways">
+                <legend className="lbl">{t.join.langH}</legend>
+                <div className="chips">
+                  {LANGS.map((l) => (
+                    <label key={l} className="chip"><input type="checkbox" checked={langs.includes(l)}
+                      onChange={(e) => setLangs(e.target.checked ? [...langs, l] : langs.filter((x) => x !== l))} />{t.join.langs[l]}</label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
           <label className="field"><span className="lbl">{t.join.phone}</span>
             <input inputMode="tel" autoComplete="tel" placeholder={t.common.phonePh} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
@@ -114,9 +151,10 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
         <>
           <h3 style={{ fontSize: 22 }}>{t.join.welcome(joined.nickname)}</h3>
           <p className="muted">{t.join.welcomeP(joined.area)}</p>
+          {joined.byPhone && <p className="small">📞 {t.join.welcomePhone}</p>}
           <div className="row">
             <a className="btn ghost" href="#network">{t.join.seeNet}</a>
-            <button className="btn ghost" onClick={() => { setStep(1); setJoined(null); setNickname(""); setPhone(""); }}>{t.join.another}</button>
+            <button className="btn ghost" onClick={() => { setStep(1); setJoined(null); setNickname(""); setPhone(""); setInPerson(true); setByPhone(false); setRole(""); setLangs([]); }}>{t.join.another}</button>
           </div>
         </>
       )}

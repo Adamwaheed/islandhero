@@ -24,7 +24,9 @@ export const en = {
     danger: "Life in danger? Call", or: "or",
   },
   status: { open: "Waiting for a Hero", accepted: "Hero on the way", done: "Completed", cancelled: "Cancelled" } as Record<string, string>,
-  cats: { "Medical": "Medical", "Transport": "Transport", "Food & water": "Food & water", "Flood or fire": "Flood or fire", "Elderly care": "Elderly care", "Power out": "Power out", "Other": "Other" } as Record<string, string>,
+  cats: { "Medical": "Medical", "Transport": "Transport", "Food & water": "Food & water", "Flood or fire": "Flood or fire", "Elderly care": "Elderly care", "Power out": "Power out", "Someone to talk to": "Someone to talk to", "Other": "Other" } as Record<string, string>,
+  roles: { counsellor: "Counsellor", doctor: "Doctor", nurse: "Nurse / health worker", psychologist: "Psychologist" } as Record<string, string>,
+  roleSelf: (role: string) => `${role}, self-declared`,
   time: {
     justNow: "just now",
     minAgo: (m: number) => `${m} min ago`,
@@ -71,7 +73,7 @@ export const en = {
     catH: "What kind of help?", catHint: "Tap one, then tell us more below.",
     catLabels: {
       "Flood or fire": "Flooding or fire", "Food & water": "Water or food", "Transport": "Transport",
-      "Medical": "Medical needs", "Elderly care": "Older person alone", "Power out": "Power out", "Other": "Something else",
+      "Medical": "Medical needs", "Someone to talk to": "I need someone to talk to", "Elderly care": "Older person alone", "Power out": "Power out", "Other": "Something else",
     } as Record<string, string>,
     urgH: "How soon?",
     urg: { now: "Now", hours: "In the next few hours", today: "Today" } as Record<string, string>,
@@ -80,6 +82,7 @@ export const en = {
     withHint: "Heroes see this so they know what to bring.",
     placeH: "House or landmark", placePh: "e.g. Blue house behind the mosque",
     placeHint: "Only the Hero who accepts your request sees this, like your phone number.",
+    storm: "Red warning: in-person Heroes can't come out during the storm peak. Your request goes to Heroes who help by phone. If you're in danger, call 119 or 191 now.",
   },
   urgency: { now: "Needs help now", hours: "Within hours", today: "Today" } as Record<string, string>,
   feed: {
@@ -91,11 +94,13 @@ export const en = {
     title: (code: string, status: string) =>
       `Request ${code} ${status === "done" ? "is completed" : status === "cancelled" ? "was cancelled" : "is live"}`,
     type: "Type of help:", byAi: "sorted by AI", byKw: "sorted automatically", byPerson: "chosen by you", soon: "How soon:",
-    posted: "Posted and verified", sentTo: (n: number) => `Sent to ${n} Heroes on Telegram`,
+    posted: "Posted and verified", sentTo: (n: number) => `Sent to ${n} ${n === 1 ? "Hero" : "Heroes"} on Telegram`,
     waiting: "Waiting for a Hero to accept", keepClose: "Keep your phone close.",
     accepted: (hero: string) => `${hero} accepted`, willCall: "They have your number and will call you",
     completed: "Completed", markedDone: "Marked done by the Hero",
     keep: "Keep this link to check later:",
+    storm: "Red warning: sent to Heroes who help by phone. In-person Heroes will get it when the storm eases.",
+    nudge: "No Hero has accepted yet. We're still trying. If it's serious, call 102 or 119 now.",
   },
   mine: {
     h: "My requests", signIn: "Sign in with your phone",
@@ -103,7 +108,7 @@ export const en = {
     codeSent: (phone: string) => `Enter the code sent to ${phone}.`, change: "Change number",
     signedAs: "Signed in as", newReq: "New request", signOut: "Sign out", loadingList: "Loading your requests…",
     empty: "You have not asked for help yet. When you do, it shows up here with its status.",
-    posted: (when: string, n: number) => `Posted ${when} · ${n} Heroes alerted`,
+    posted: (when: string, n: number) => `Posted ${when} · ${n} ${n === 1 ? "Hero" : "Heroes"} alerted`,
     accepted: (hero: string, when: string) => `${hero} accepted · ${when}`,
     waiting: "Waiting for a Hero", completed: (when: string) => `Completed · ${when}`, open: "Open →",
   },
@@ -119,6 +124,12 @@ export const en = {
     welcome: (name: string) => `Welcome, ${name}.`,
     welcomeP: (area: string) => `You are now a Hero for ${area}. You will get requests on Telegram. You are the dot with the white ring in the ${area} cluster.`,
     seeNet: "See the network", another: "Add another Hero",
+    howH: "How can you help?", inPerson: "In person, on my island", byPhone: "By phone, from anywhere",
+    howHint: "Phone helpers are the only Heroes alerted during a red weather warning.",
+    roleH: "Your role", roleHint: "Shown to the person you help as self-declared.",
+    langH: "Languages you can help in by phone", langs: { dv: "Dhivehi", en: "English" } as Record<string, string>,
+    errHow: "Choose at least one way you can help.",
+    welcomePhone: "You'll also get requests to help by phone. In Telegram, send /phone or /inperson to change this.",
   },
   picker: {
     ph: "Search island, resort or atoll",
@@ -215,6 +226,7 @@ export const en = {
       ["Shown to everyone on the site:", "what you wrote, your island or area, the type of help, how soon you need it, and the request status."],
       ["Sent to Heroes on Telegram:", "the same details, plus who is with you if you chose it. Not your phone number or house."],
       ["Sent only to the Hero who accepts:", "your phone number and your house or landmark, inside Telegram."],
+      ["If no Hero accepts in time:", "the IslandHero coordinator gets your request, phone number and house or landmark, so they can find help."],
       ["Kept by IslandHero:", "your phone number, so we can send you SMS updates and show your requests on My requests."],
     ],
     askNote: "Because your words are public, don't write your phone number, full address or private medical details in the request box.",
@@ -222,6 +234,7 @@ export const en = {
     hero: [
       ["Shown to everyone:", "your nickname and your island or area."],
       ["Shared with a requester:", "your nickname and area, by SMS, when you accept their request."],
+      ["Shown with your help:", "your role, if you chose one, marked as self-declared."],
       ["Kept by IslandHero:", "your phone number and your Telegram chat, so the bot can send you alerts."],
     ],
     otherH: "Other things we keep",
@@ -277,4 +290,7 @@ export const SERVER_ERRORS = [
   "Please choose how soon from the list.",
   "Please choose who is with you from the list.",
   "Please keep the house or landmark under 120 characters.",
+  "Choose at least one way you can help.",
+  "Please choose a role from the list.",
+  "Please choose languages from the list.",
 ] as const;
