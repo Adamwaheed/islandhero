@@ -33,7 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="/me">My requests</a>
               <a className="hide-sm" href="/#requests">Live requests</a>
               <a href="/hero">Become a Hero</a>
-              <a className="hide-md" href="/#network">Heroes</a>
             </nav>
           </div>
         </header>
