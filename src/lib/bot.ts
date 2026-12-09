@@ -23,6 +23,7 @@ const withLine = (r: RequestRow) => {
 };
 
 export const TALK = "Someone to talk to";
+export const STORY = "Story for a child";
 
 /** A red weather warning is on: in-person Heroes stay inside, only phone helpers are alerted. */
 export const isRed = () => activeAlert()?.level === "red";
@@ -32,6 +33,7 @@ function noteLine(r: RequestRow, hero?: HeroRow) {
   if (r.storm === 1 && hero?.by_phone) return "🔴 <b>Red warning: please don't go outside. Help by phone — call them now.</b>\n";
   if (r.storm === 2) return "🟢 <b>The storm has eased.</b> This request is still waiting for help.\n";
   if (r.category === TALK) return "💬 <b>They would like someone to talk to. Please call them.</b>\n";
+  if (r.category === STORY) return "📖 <b>A child would like a story to stay calm. Please call them.</b>\n";
   return "";
 }
 
@@ -72,12 +74,18 @@ const linkedHeroes = () =>
  * Who should get this request now:
  * - red warning (or a request still held from one): phone helpers only; in-person Heroes get it when it eases
  * - "Someone to talk to": phone helpers (everyone, if there are no phone helpers yet)
+ * - "Story for a child": story tellers, else other phone helpers, else everyone
  * - otherwise: every Hero
  */
 export function recipients(r: RequestRow, heroes = linkedHeroes()): HeroRow[] {
   const phone = heroes.filter((h) => h.by_phone);
   if (r.storm === 1) return phone;
   if (r.category === TALK && phone.length) return phone;
+  if (r.category === STORY) {
+    const tellers = phone.filter((h) => h.role === "storyteller");
+    if (tellers.length) return tellers;
+    if (phone.length) return phone;
+  }
   return heroes;
 }
 

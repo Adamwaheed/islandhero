@@ -96,9 +96,9 @@ All interface text lives in `src/lib/i18n/en.ts` and `src/lib/i18n/dv.ts`. TypeS
 
 ### Phone helpers, red warnings and escalation
 
-Heroes choose how they help when they join: **in person** (on their island) and/or **by phone** (from anywhere), with an optional self-declared role (counsellor, doctor, nurse / health worker, psychologist) and the languages they can help in. In Telegram, `/phone` and `/inperson` switch each on or off and `/status` shows both.
+Heroes choose how they help when they join: **in person** (on their island) and/or **by phone** (from anywhere), with an optional self-declared role (counsellor, doctor, nurse / health worker, psychologist, pharmacist, social worker, story teller for children, Islamic sheikh) and the languages they can help in (Dhivehi, English, Bengali, Hindi, Nepali). To add a role or language: `ROLES`/`LANGS` and `ROLE_WORD` in `src/lib/heroes.ts`, plus the labels in `src/lib/i18n/en.ts` and `dv.ts`. In Telegram, `/phone` and `/inperson` switch each on or off and `/status` shows both.
 
-- **Normal times:** every Hero gets every request. "Someone to talk to" requests go to phone helpers (to everyone if there are none yet).
+- **Normal times:** every Hero gets every request. "Someone to talk to" requests go to phone helpers (to everyone if there are none yet); "Story for a child" goes to story tellers, then other phone helpers, then everyone.
 - **Red warning** (`npm run alert -- set red …`): new requests go to phone helpers only, with "don't go outside, call them now". They are held for in-person Heroes and sent to them, marked "the storm has eased", within a minute of the warning dropping below red.
 - **Nobody accepts** (checked every minute, see `src/lib/escalation.ts`): a reminder to the Heroes after `ESCALATE_REMIND_MIN`, an SMS to the person after `ESCALATE_SMS_MIN`, and the request to the coordinator chat `ESCALATION_CHAT_ID` after `ESCALATE_COORD_MIN`. If nobody could be alerted at all, the coordinator gets it straight away.
 

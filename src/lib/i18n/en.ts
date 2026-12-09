@@ -24,8 +24,11 @@ export const en = {
     danger: "Life in danger? Call", or: "or",
   },
   status: { open: "Waiting for a Hero", accepted: "Hero on the way", done: "Completed", cancelled: "Cancelled" } as Record<string, string>,
-  cats: { "Medical": "Medical", "Transport": "Transport", "Food & water": "Food & water", "Flood or fire": "Flood or fire", "Elderly care": "Elderly care", "Power out": "Power out", "Someone to talk to": "Someone to talk to", "Other": "Other" } as Record<string, string>,
-  roles: { counsellor: "Counsellor", doctor: "Doctor", nurse: "Nurse / health worker", psychologist: "Psychologist" } as Record<string, string>,
+  cats: { "Medical": "Medical", "Transport": "Transport", "Food & water": "Food & water", "Flood or fire": "Flood or fire", "Elderly care": "Elderly care", "Power out": "Power out", "Someone to talk to": "Someone to talk to", "Story for a child": "Story for a child", "Other": "Other" } as Record<string, string>,
+  roles: {
+    counsellor: "Counsellor", doctor: "Doctor", nurse: "Nurse / health worker", psychologist: "Psychologist",
+    pharmacist: "Pharmacist", social_worker: "Social worker", storyteller: "Story teller for children", sheikh: "Islamic sheikh",
+  } as Record<string, string>,
   roleSelf: (role: string) => `${role}, self-declared`,
   time: {
     justNow: "just now",
@@ -73,7 +76,7 @@ export const en = {
     catH: "What kind of help?", catHint: "Tap one, then tell us more below.",
     catLabels: {
       "Flood or fire": "Flooding or fire", "Food & water": "Water or food", "Transport": "Transport",
-      "Medical": "Medical needs", "Someone to talk to": "I need someone to talk to", "Elderly care": "Older person alone", "Power out": "Power out", "Other": "Something else",
+      "Medical": "Medical needs", "Someone to talk to": "I need someone to talk to", "Story for a child": "Story for my child", "Elderly care": "Older person alone", "Power out": "Power out", "Other": "Something else",
     } as Record<string, string>,
     urgH: "How soon?",
     urg: { now: "Now", hours: "In the next few hours", today: "Today" } as Record<string, string>,
@@ -127,7 +130,7 @@ export const en = {
     howH: "How can you help?", inPerson: "In person, on my island", byPhone: "By phone, from anywhere",
     howHint: "Phone helpers are the only Heroes alerted during a red weather warning.",
     roleH: "Your role", roleHint: "Shown to the person you help as self-declared.",
-    langH: "Languages you can help in by phone", langs: { dv: "Dhivehi", en: "English" } as Record<string, string>,
+    langH: "Languages you can help in by phone", langs: { dv: "Dhivehi", en: "English", bn: "Bengali", hi: "Hindi", ne: "Nepali" } as Record<string, string>,
     errHow: "Choose at least one way you can help.",
     welcomePhone: "You'll also get requests to help by phone. In Telegram, send /phone or /inperson to change this.",
   },

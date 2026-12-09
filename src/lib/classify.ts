@@ -1,8 +1,9 @@
-export const CATEGORIES = ["Medical", "Transport", "Food & water", "Flood or fire", "Elderly care", "Power out", "Someone to talk to", "Other"] as const;
+export const CATEGORIES = ["Medical", "Transport", "Food & water", "Flood or fire", "Elderly care", "Power out", "Someone to talk to", "Story for a child", "Other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 const KEYWORDS: [Category, RegExp][] = [
   ["Medical", /hospital|clinic|doctor|medic|sick|\bill\b|fever|pain|bleed|injur|fell|fall|faint|breath|pregnan|dialysis|ambulance|blood|medicine|pharmacy|wound|hurt/i],
+  ["Story for a child", /\bstor(y|ies)\b|bedtime|(child|kid|son|daughter|baby)\w* (is|are) (scared|afraid|crying|frightened)|calm (my|the|our) (child|kid|son|daughter)/i],
   ["Someone to talk to", /scared|afraid|frightened|panic|anxious|anxiety|stress|can'?t sleep|cannot sleep|talk to someone|someone to talk|depress|lonely|crying|worried sick/i],
   ["Power out", /power (cut|out|is out|failure)|no power|no electricity|electricity|blackout|black out|no current|current (is )?(gone|cut|off)|generator/i],
   ["Flood or fire", /flood|water came|rain|fire|smoke|burn|storm|swell|roof|leak/i],

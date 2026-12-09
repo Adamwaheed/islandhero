@@ -5,9 +5,9 @@ import { HttpError } from "./util";
  * and is the only kind of Hero alerted during a red weather warning.
  * The role is self-declared and always shown that way; island councils may verify roles later.
  */
-export const ROLES = ["counsellor", "doctor", "nurse", "psychologist"] as const;
+export const ROLES = ["counsellor", "doctor", "nurse", "psychologist", "pharmacist", "social_worker", "storyteller", "sheikh"] as const;
 export type Role = (typeof ROLES)[number];
-export const LANGS = ["dv", "en"] as const;
+export const LANGS = ["dv", "en", "bn", "hi", "ne"] as const;
 
 export type HeroOptions = { inPerson: boolean; byPhone: boolean; role: Role | ""; langs: string[] };
 
@@ -25,4 +25,7 @@ export function parseHeroOptions(body: Record<string, unknown>): HeroOptions {
 }
 
 /** "nurse" -> "nurse, self-declared" style text is built by callers; this is the English word for Telegram/SMS. */
-export const ROLE_WORD: Record<string, string> = { counsellor: "counsellor", doctor: "doctor", nurse: "nurse / health worker", psychologist: "psychologist" };
+export const ROLE_WORD: Record<string, string> = {
+  counsellor: "counsellor", doctor: "doctor", nurse: "nurse / health worker", psychologist: "psychologist",
+  pharmacist: "pharmacist", social_worker: "social worker", storyteller: "story teller for children", sheikh: "Islamic sheikh",
+};

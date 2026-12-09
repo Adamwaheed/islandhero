@@ -9,7 +9,7 @@ import OtpInput from "./OtpInput";
 import RequestStatus from "./RequestStatus";
 
 /** Category buttons, in the order people under stress are most likely to need them. */
-const CAT_BUTTONS = ["Flood or fire", "Food & water", "Medical", "Someone to talk to", "Transport", "Elderly care", "Power out", "Other"];
+const CAT_BUTTONS = ["Flood or fire", "Food & water", "Medical", "Someone to talk to", "Story for a child", "Transport", "Elderly care", "Power out", "Other"];
 
 /** red: a red weather warning is on, so the request goes to phone helpers only (see lib/bot.ts). */
 export default function AskForm({ areas, red = false }: { areas: AreaOption[]; red?: boolean }) {
