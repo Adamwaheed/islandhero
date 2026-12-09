@@ -158,7 +158,7 @@ if [ $CADDY = 1 ]; then
       -d url=https://$DOMAIN/api/telegram/webhook -d secret_token=\"\$TELEGRAM_WEBHOOK_SECRET\" \
       -d 'allowed_updates=[\"message\",\"callback_query\"]' | sed 's/^/   /'; echo"
 else
-  echo "==> [5/6] Caddy and the Telegram webhook left alone (add --caddy once DNS points here)"
+  echo "==> [5/6] Caddy and the Telegram webhook unchanged"
 fi
 
 # ── [6/6] Health check ───────────────────────────────────────────────────────
@@ -170,4 +170,8 @@ $SSH "curl -s -o /dev/null -w '   local :$PORT/ -> HTTP %{http_code}\n' http://1
   free -m | awk '/Mem:/{print \"   memory available: \" \$7 \" MB\"}'"
 
 echo ""
-echo "==> Done. $( [ $CADDY = 1 ] && echo "App: https://$DOMAIN" || echo "Running on $SERVER at 127.0.0.1:$PORT — point $DOMAIN and www.$DOMAIN at $SERVER, then run with --caddy")"
+if [ $CADDY = 1 ] || $SSH "grep -qE '^$DOMAIN[ ,{]' /etc/caddy/Caddyfile"; then
+  echo "==> Done. Live at https://$DOMAIN"
+else
+  echo "==> Done. Running on $SERVER at 127.0.0.1:$PORT — point $DOMAIN and www.$DOMAIN at $SERVER, then run with --caddy"
+fi
