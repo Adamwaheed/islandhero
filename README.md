@@ -91,7 +91,7 @@ All interface text lives in `src/lib/i18n/en.ts` and `src/lib/i18n/dv.ts`. TypeS
 
 - **Dhivehi wording** is a draft that needs a native speaker's review before going live. Edit only the text in `dv.ts`.
 - **Server error messages** stay in English in the API; `SERVER_ERRORS` (en.ts) and `DV_SERVER_ERRORS` (dv.ts) map them for the browser. Add any new message to both lists.
-- **Font:** Faruma if the visitor's device has it, otherwise Noto Sans Thaana served from `public/fonts` (SIL Open Font License, `OFL.txt` beside it).
+- **Font:** Faruma, from the visitor's device when installed, otherwise served from `public/fonts/faruma`. The file has a copyright line (Office of the President, 2002) but no licence text; see `public/fonts/faruma/README.txt` before deploying, and how to stop serving it. Noto Sans Thaana (SIL Open Font License, `public/fonts/noto-sans-thaana`) is the backup.
 - **Not translated yet:** Telegram alerts and SMS (a Thaana SMS fits about 70 characters instead of 160, so it costs more), and island names.
 
 ### Weather alert banner

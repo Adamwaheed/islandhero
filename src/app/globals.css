@@ -349,12 +349,13 @@ footer.foot-band b { color: #fff; }
 }
 
 /*
- * Dhivehi (Thaana). Faruma if the device already has it (nothing is downloaded), otherwise Noto Sans Thaana,
- * served from /fonts under the SIL Open Font License (public/fonts/noto-sans-thaana/OFL.txt).
- * Thaana letters look small next to Latin at the same size, so they are enlarged; the unicode-range keeps
- * Latin letters and digits in Plus Jakarta Sans at their normal size.
+ * Dhivehi (Thaana): Faruma. Taken from the device when installed (as "Faruma" or "A_Faruma"), otherwise
+ * served from /fonts/faruma (see the README there about where the file comes from). Noto Sans Thaana,
+ * served from /fonts under the SIL Open Font License, is the backup if Faruma can't load.
+ * The unicode-range keeps Latin letters and digits in Plus Jakarta Sans. Noto's Thaana letters look small
+ * next to Latin at the same size, so they are enlarged; Faruma needs no change.
  */
-@font-face { font-family: "IH Faruma"; src: local("Faruma"); size-adjust: 118%; font-display: swap;
+@font-face { font-family: "IH Faruma"; src: local("Faruma"), local("A_Faruma"), url(/fonts/faruma/A_Faruma.ttf) format("truetype"); font-display: swap;
   unicode-range: U+060C, U+061B-061C, U+061F, U+0780-07B1, U+200C-200F, U+FDF2, U+FDFD; }
 @font-face { font-family: "IH Thaana"; font-weight: 400; src: url(/fonts/noto-sans-thaana/noto-sans-thaana-thaana-400-normal.woff2) format("woff2"); size-adjust: 118%; font-display: swap;
   unicode-range: U+060C, U+061B-061C, U+061F, U+0780-07B1, U+200C-200F, U+FDF2, U+FDFD; }
