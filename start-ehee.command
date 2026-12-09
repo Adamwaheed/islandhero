@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click to start Ehee locally (installs on first run).
+# Double-click to start IslandHero locally (installs on first run).
 cd "$(dirname "$0")"
 export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 [ -x /opt/homebrew/bin/node ] && export PATH="/opt/homebrew/bin:$PATH"

@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const phone = normalizePhone(to);
   if (!phone) return Response.json({ ok: false, error: "Give a 7-digit Maldivian number." }, { status: 400 });
   try {
-    const r = await owlSendSms(phone, message || "Ehee test message: your MessageOwl SMS setup works.");
+    const r = await owlSendSms(phone, message || "IslandHero test message: your MessageOwl SMS setup works.");
     return Response.json({ ok: true, to: phone, result: r });
   } catch (e) {
     return err(e);

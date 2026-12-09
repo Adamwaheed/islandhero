@@ -82,7 +82,7 @@ export async function acceptRequest(heroId: number, requestId: number): Promise<
     }
   }
   await sendMessage(hero.chat_id!, assignedText(r), [[{ text: "Mark as done", data: `done:${r.id}` }]]);
-  await sendSms(r.phone, `Ehee: ${hero.nickname} from ${hero.area} accepted your request ${r.code} and will call you soon.`);
+  await sendSms(r.phone, `IslandHero: ${hero.nickname} from ${hero.area} accepted your request ${r.code} and will call you soon.`);
   return "Thank you! The contact details are below.";
 }
 
@@ -109,7 +109,7 @@ export async function completeRequest(heroId: number, requestId: number): Promis
     const tail = n.hero_id === heroId ? "<b>You completed this. Thank you, Hero.</b>" : `Completed by <b>${e(heroLabel(hero))}</b>.`;
     await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\n${tail}`);
   }
-  await sendSms(r.phone, `Ehee: your request ${r.code} is marked as completed. We hope you are okay.`);
+  await sendSms(r.phone, `IslandHero: your request ${r.code} is marked as completed. We hope you are okay.`);
   return "Marked as done. Thank you!";
 }
 
@@ -130,7 +130,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     if (m && m[1]) {
       const hero = db().prepare("SELECT * FROM heroes WHERE start_token = ?").get(m[1]) as HeroRow | undefined;
       if (!hero) {
-        await sendMessage(chatId, "This link is not valid any more. Please join again on the Ehee website.");
+        await sendMessage(chatId, "This link is not valid any more. Please join again on the IslandHero website.");
         return;
       }
       const link = db().transaction(() => {
@@ -140,7 +140,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
       link();
       await sendMessage(
         chatId,
-        `Welcome to Ehee, <b>${e(hero.nickname)}</b>. You are now a Hero for ${e(hero.area)}.\n\n` +
+        `Welcome to IslandHero, <b>${e(hero.nickname)}</b>. You are now a Hero for ${e(hero.area)}.\n\n` +
           `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.`,
       );
       // Catch up on requests still waiting for someone
@@ -149,7 +149,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
       for (const r of open.reverse()) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
       return;
     }
-    const site = process.env.APP_URL || "the Ehee website";
+    const site = process.env.APP_URL || "the IslandHero website";
     await sendMessage(chatId, `Hi! To become a Hero, join on ${e(site)} and scan the QR code you get there.`);
     return;
   }

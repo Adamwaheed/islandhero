@@ -17,7 +17,7 @@ async function main() {
   if (!phone) throw new Error("Give a 7-digit Maldivian number.");
   if (mode === "otp") console.log("OTP sent:", await owlSendOtp(phone));
   else if (mode === "verify") console.log("Code correct:", await owlVerifyOtp(phone, code || ""));
-  else console.log("SMS sent:", await owlSendSms(phone, "Ehee test message: your MessageOwl setup works."));
+  else console.log("SMS sent:", await owlSendSms(phone, "IslandHero test message: your MessageOwl setup works."));
 }
 main().catch((e) => {
   console.error("Failed:", e.message || e);

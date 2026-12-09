@@ -56,3 +56,15 @@ export function networkData(): NetworkData {
   const open = (db().prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'open'").get() as { n: number }).n;
   return { areas, heroes: heroes.map((h) => ({ ...h, linked: !!h.linked, helping: !!h.helping })), open };
 }
+
+/** Real numbers for the Become-a-Hero page (no estimates). */
+export function heroStats() {
+  const one = (sql: string) => (db().prepare(sql).get() as { n: number }).n;
+  return {
+    heroes: one("SELECT COUNT(*) AS n FROM heroes WHERE chat_id IS NOT NULL"),
+    places: one("SELECT COUNT(DISTINCT area) AS n FROM heroes WHERE chat_id IS NOT NULL"),
+    helped: one("SELECT COUNT(*) AS n FROM requests WHERE status = 'done'"),
+    inProgress: one("SELECT COUNT(*) AS n FROM requests WHERE status = 'accepted'"),
+    totalPlaces: one("SELECT COUNT(*) AS n FROM areas"),
+  };
+}

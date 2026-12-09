@@ -1,7 +1,7 @@
 import MyRequests from "@/components/MyRequests";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My requests — Ehee" };
+export const metadata = { title: "My requests — IslandHero" };
 
 export default function MePage() {
   return (

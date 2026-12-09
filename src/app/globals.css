@@ -1,4 +1,4 @@
-/* Ehee design tokens — mirror of the Ehee design system (coral action, lagoon for Heroes, slate night panel) */
+/* IslandHero design tokens — mirror of the IslandHero design system (coral action, lagoon for Heroes, slate night panel) */
 :root {
   color-scheme: light dark;
   --brand: light-dark(#d7263d, #ff5a6b);
@@ -211,3 +211,46 @@ footer.foot-band b { color: #fff; }
 .ipick-opt .nm { font-size: 16px; line-height: 1.3; }
 .ipick-opt .meta { font-size: 12px; color: var(--muted); }
 .ipick-list li.more { min-height: 36px; font-size: 13px; color: var(--muted); cursor: default; padding: 0 12px; }
+
+/* ---------- Become a Hero page ---------- */
+.btn.big { min-height: 56px; padding: 0 28px; font-size: 18px; border-radius: 14px; }
+.hp-top { background: linear-gradient(160deg, var(--lagoon-s), var(--bg) 75%); padding-top: clamp(32px, 5vw, 72px); }
+.hp-top-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.hp-kicker { margin: 0 0 10px; font-weight: 700; color: var(--lagoon); }
+.hp-top h1 { font-size: clamp(36px, 5.6vw, 58px); font-weight: 800; letter-spacing: -1.4px; }
+.hp-lead { font-size: 19px; line-height: 1.55; max-width: 34em; margin: 16px 0 26px; }
+.hp-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hp-stats li { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--sh); }
+.hp-stats b { display: block; font-size: clamp(30px, 4vw, 40px); font-weight: 800; color: var(--lagoon); line-height: 1.1; }
+.hp-stats span { font-size: 14px; color: var(--muted); }
+.hp-stats li.hp-gap b { color: var(--brand); }
+.hp-sub { font-size: 18px; margin: 8px 0 24px; max-width: 40em; }
+.hp-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.hp-kind { display: flex; flex-direction: column; gap: 6px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); }
+.hp-kind .ic { margin-bottom: 6px; width: 48px; height: 48px; }
+.hp-kind b { font-size: 18px; }
+.hp-easy { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(24px, 4vw, 56px); }
+.hp-easy ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.hp-easy li { display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--bg); border-radius: 18px; border: 1px solid var(--line); }
+.hp-easy b { font-size: 17px; }
+.hp-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.hp-steps li { counter-increment: s; display: flex; flex-direction: column; gap: 6px; }
+.hp-steps li::before { content: counter(s); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--lagoon); color: var(--on-brand); font-weight: 800; font-size: 18px; margin-bottom: 6px; }
+.hp-steps b { font-size: 18px; }
+.hp-note { background: var(--brand-s); border-radius: 14px; padding: 14px 16px; font-size: 15px; }
+.hp-faq { max-width: 820px; }
+.hp-faq details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.hp-faq summary { cursor: pointer; font-weight: 700; font-size: 17px; min-height: 52px; display: flex; align-items: center; }
+.hp-faq details p { margin: 0 0 16px; }
+.hp-end { background: var(--night); color: #f5f5f4; }
+.hp-end h2 { color: #fff; }
+.hp-end .hp-lead { color: #cfd6de; }
+.hp-end-btn { background: var(--lagoon); color: #fff; }
+@media (max-width: 900px) {
+  .hp-top-in, .hp-easy { grid-template-columns: minmax(0, 1fr); }
+  .hp-steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .hp-easy ul, .hp-steps { grid-template-columns: minmax(0, 1fr); }
+  .hp-stats b { font-size: 28px; }
+}

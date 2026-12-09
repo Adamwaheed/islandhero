@@ -1,6 +1,6 @@
-# Contributing to Ehee
+# Contributing to IslandHero
 
-Thanks for helping neighbours help each other. Ehee runs live at [islandhero.org](https://islandhero.org).
+Thanks for helping neighbours help each other. IslandHero runs live at [islandhero.org](https://islandhero.org).
 
 ## Run it locally (no keys needed)
 

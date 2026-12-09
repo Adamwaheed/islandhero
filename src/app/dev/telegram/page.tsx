@@ -77,7 +77,7 @@ export default function Simulator() {
           </div>
 
           <div className="chat">
-            <div className="tb">{sel ? `Ehee bot · as ${sel.nickname}` : "Choose a Hero"}</div>
+            <div className="tb">{sel ? `IslandHero bot · as ${sel.nickname}` : "Choose a Hero"}</div>
             <div className="msgs">
               {sel && !sel.chatId && (
                 <button className="btn teal" onClick={() => post({ chat: chatFor(sel), start: sel.token })}>Press Start</button>

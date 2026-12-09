@@ -60,7 +60,7 @@ export async function issueOtp(phone: string, purpose: OtpPurpose, payload: unkn
   const code = String(crypto.randomInt(100000, 1000000));
   insert(hash(id, code), null);
   try {
-    await sendSms(phone, `Your Ehee code is ${code}. It expires in 5 minutes.`);
+    await sendSms(phone, `Your IslandHero code is ${code}. It expires in 5 minutes.`);
   } catch (e) {
     db().prepare("DELETE FROM otps WHERE id = ?").run(id);
     gatewayError(e);

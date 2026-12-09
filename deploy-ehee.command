@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click to deploy Ehee to 200.141.9.105. First run also does the one-time server setup.
+# Double-click to deploy IslandHero to 200.141.9.105. First run also does the one-time server setup.
 cd "$(dirname "$0")"
 export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 [ -x /opt/homebrew/bin/node ] && export PATH="/opt/homebrew/bin:$PATH"

@@ -1,4 +1,4 @@
-# Ehee — urgent help from your neighbours
+# IslandHero — urgent help from your neighbours
 
 Live at **[islandhero.org](https://islandhero.org)** · Open source (MIT) · [Contributing](CONTRIBUTING.md)
 
@@ -31,7 +31,7 @@ With the defaults:
    MSGOWL_SENDER_ID=...         # an approved sender ID
    ```
    Check the keys with `npm run sms:check` (balance and sender IDs), `npm run sms:check -- 7771234` (test SMS) and `npm run sms:check -- 7771234 otp` (test code).
-   Prefer Ehee making its own codes? Keep `OTP_PROVIDER=local`: codes are then sent as normal SMS through `SMS_PROVIDER`.
+   Prefer IslandHero making its own codes? Keep `OTP_PROVIDER=local`: codes are then sent as normal SMS through `SMS_PROVIDER`.
    Any other gateway: `SMS_PROVIDER=webhook` plus `SMS_WEBHOOK_URL` (receives `{"to","message"}`).
 3. **AI category (optional).** Set `ANTHROPIC_API_KEY`. Each request is then categorised by Claude (English or Dhivehi) before Heroes are alerted; without a key a keyword guess is used.
 4. **Secrets.** Set a long random `OTP_SECRET`.

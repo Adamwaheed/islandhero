@@ -57,6 +57,7 @@ export default function Home() {
             <p className="muted" style={{ fontSize: 18 }}>
               Be the neighbour someone is hoping for. Pick your location, choose a nickname, verify your phone with a code, then one scan to get alerts on Telegram.
             </p>
+            <p><a className="btn ghost" href="/hero">Why become a Hero?</a></p>
             <ul className="why">
               <li><span className="ic">1</span><span><b>Alerts on Telegram</b><span className="muted">No app to install. The bot sends you each request with two buttons.</span></span></li>
               <li><span className="ic">2</span><span><b>Help only when you can</b><span className="muted">Tap “Not possible” and nobody minds. The first Hero to accept takes it.</span></span></li>

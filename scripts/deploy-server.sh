@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Ehee (islandhero.org) → 200.141.9.105, the server that runs vksurvey, Notefy, udhuhilaa, badrs and the Umrah guide.
+# IslandHero (islandhero.org) → 200.141.9.105, the server that runs vksurvey, Notefy, udhuhilaa, badrs and the Umrah guide.
 # Same pattern as those apps, and as isolated: its own system user ("ehee"), its own folders
 # (/opt/ehee/app, /var/lib/ehee for the SQLite database, /etc/ehee/env for settings), its own systemd
 # service, its own port (3011, loopback only), its own Caddy site. Nothing outside those is written,
@@ -112,7 +112,7 @@ $SSH "set -e
   cat > /etc/systemd/system/$APP.service.new <<'UNIT'
 # ehee (Next.js standalone) — islandhero.org
 [Unit]
-Description=Ehee — urgent help from neighbours (Next.js)
+Description=IslandHero — urgent help from neighbours (Next.js)
 After=network-online.target
 Wants=network-online.target
 

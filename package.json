@@ -1,8 +1,8 @@
 {
-  "name": "ehee",
+  "name": "islandhero",
   "version": "0.1.0",
   "private": true,
-  "description": "Ehee \u2014 neighbour-to-neighbour urgent help, with Heroes alerted on Telegram",
+  "description": "IslandHero — neighbour-to-neighbour urgent help in the Maldives, with Heroes alerted on Telegram",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

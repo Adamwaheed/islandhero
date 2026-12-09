@@ -3,7 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ehee — urgent help from your neighbours",
+  title: "IslandHero — urgent help from your neighbours",
   description: "Ask for urgent help in one box. Verified Heroes near you get it on Telegram in seconds.",
 };
 
@@ -26,13 +26,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <circle cx="15" cy="15" r="15" fill="currentColor" />
                 <path d="M8 16l5 5 9-11" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Ehee
+              IslandHero
             </Link>
             <nav>
               <a className="cta" href="/#ask">Ask for help</a>
               <a href="/me">My requests</a>
               <a className="hide-sm" href="/#requests">Live requests</a>
-              <a href="/#join">Join as Hero</a>
+              <a href="/hero">Become a Hero</a>
               <a className="hide-md" href="/#network">Heroes</a>
             </nav>
           </div>
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <footer className="band foot-band">
           <div className="wrap">
-            <b>Ehee</b> · neighbours who show up when it matters. Not a replacement for emergency services:
+            <b>IslandHero</b> · neighbours who show up when it matters. Not a replacement for emergency services:
             102 ambulance, 118 fire, 119 police, 191 coast guard.
           </div>
         </footer>

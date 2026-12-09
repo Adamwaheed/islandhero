@@ -20,7 +20,7 @@ export async function botUsername(): Promise<string> {
       console.warn("getMe failed, using TELEGRAM_BOT_USERNAME", e);
     }
   }
-  return process.env.TELEGRAM_BOT_USERNAME || "EheeHeroBot";
+  return process.env.TELEGRAM_BOT_USERNAME || "IslandHeroBot";
 }
 
 export async function botLink(token: string) {
