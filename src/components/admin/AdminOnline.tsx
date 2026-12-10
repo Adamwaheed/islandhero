@@ -25,7 +25,7 @@ export default function AdminOnline() {
         <ul>
           {known.map((p) => (
             <li key={p.key}>
-              <b>{p.me ? "You" : p.name}</b> <span>{p.role === "Signed in" ? "" : `${p.role} · `}{p.role !== "Signed in" && !p.me ? `${pretty(p.phone)} · ` : ""}{p.pages.join(", ")} · {since(p.since)}</span>
+              <b>{p.me ? "You" : p.name}</b> <span>{p.role === "Signed in" ? "" : `${p.role} · `}{p.role !== "Signed in" && !p.me && p.phone?.startsWith("+") ? `${pretty(p.phone)} · ` : ""}{p.pages.join(", ")} · {since(p.since)}</span>
             </li>
           ))}
           {[...visitors].map(([page, n]) => <li key={page}><b>{n === 1 ? "1 visitor" : `${n} visitors`}</b> <span>{page}</span></li>)}

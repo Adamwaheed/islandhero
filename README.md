@@ -107,6 +107,10 @@ While a request is waiting, its admin page lists the Heroes on that island and t
 
 Marking a request Done or Closed asks the admin what happened (`src/lib/outcomes.ts`), with an optional note. Everyone sees the answer on the home page under **How requests were resolved** and on the request's own page. A Hero marking it done in Telegram counts as "A Hero helped".
 
+### Admins abroad, and Telegram
+
+Our SMS only reaches Maldivian numbers, so an admin abroad signs in with Telegram (`src/lib/admin-telegram.ts`). A super admin adds them on **Admins** and sends them the invite link (works once, 3 days). Pressing Start connects their Telegram; from then on **/login** to the bot gives a one-time sign-in link. Any admin can connect Telegram from **Telegram alerts** to get a message for every new request; **/alerts** turns it on or off.
+
 ### Removing a bad request
 
 **Remove** (in All requests, or on the request's page) takes a request off the public site, closes it and takes its text out of the alerts in Heroes' Telegram. Find it again under All requests → Removed: put it back, or (super admins only) delete it for good.

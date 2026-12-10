@@ -1,5 +1,7 @@
+import crypto from "node:crypto";
+import { forgetAdmin, invitePending, telegramOf } from "./admin-telegram";
 import { db, now } from "./db";
-import { sessionPhone } from "./session";
+import { sessionId } from "./session";
 import { NOTE_MAX, type Outcome, outcomesFor } from "./outcomes";
 import { HttpError, normalizePhone } from "./util";
 
@@ -27,15 +29,29 @@ export function isAdmin(phone: string): boolean {
   return isSuper(phone) || !!db().prepare("SELECT 1 FROM admins WHERE phone = ?").get(phone);
 }
 
-export type Admin = { phone: string; name: string; role: Role; fixed: boolean; createdAt: number | null };
+/** `phone` is "tg:…" for someone abroad who signs in with Telegram. `invited`: they have an invite they haven't used. */
+export type Admin = { phone: string; name: string; role: Role; fixed: boolean; createdAt: number | null; telegram: string | null; invited: boolean };
 
 export function listAdmins(): Admin[] {
   const fixed = fixedPhones();
-  const added = db().prepare("SELECT phone, name, role, created_at AS createdAt FROM admins ORDER BY role DESC, created_at").all() as Omit<Admin, "fixed">[];
-  return [
+  const added = db().prepare("SELECT phone, name, role, created_at AS createdAt FROM admins ORDER BY role DESC, created_at").all() as Omit<Admin, "fixed" | "telegram" | "invited">[];
+  const list = [
     ...[...fixed].map((phone) => ({ phone, name: added.find((a) => a.phone === phone)?.name ?? "", role: "super" as const, fixed: true, createdAt: null })),
     ...added.filter((a) => !fixed.has(a.phone)).map((a) => ({ ...a, fixed: false })),
   ];
+  return list.map((a) => {
+    const t = telegramOf(a.phone);
+    return { ...a, telegram: t && (t.tgName || "connected"), invited: !t && invitePending(a.phone) };
+  });
+}
+
+/** Someone abroad: no phone we can text, so they get an id of their own and an invite link. Always a plain admin at first. */
+export function addAdminAbroad(nameInput: string, by: string): string {
+  const name = nameInput.trim().slice(0, 60);
+  if (!name) throw new HttpError(400, "Enter a name.");
+  const id = `tg:${crypto.randomBytes(8).toString("hex")}`;
+  db().prepare("INSERT INTO admins (phone, name, role, added_by, created_at) VALUES (?, ?, 'admin', ?, ?)").run(id, name, by, now());
+  return id;
 }
 
 const checkRole = (role: unknown): Role => {
@@ -56,8 +72,8 @@ export function addAdmin(phoneInput: string, nameInput: string, roleInput: unkno
 }
 
 /** The person being changed. Never yourself, so nobody locks themselves out by accident. */
-function changeable(phoneInput: string, by: string): string {
-  const phone = normalizePhone(phoneInput);
+export function changeable(phoneInput: string, by: string): string {
+  const phone = phoneInput.startsWith("tg:") ? phoneInput : normalizePhone(phoneInput);
   if (phone && fixedPhones().has(phone)) throw new HttpError(403, "This super admin is set in the server’s settings and can’t be changed here.");
   if (phone === by) throw new HttpError(403, "You can’t change yourself. Ask another super admin.");
   if (!phone || !isAdmin(phone)) throw new HttpError(404, "That number is not an admin.");
@@ -73,16 +89,17 @@ export function setRole(phoneInput: string, roleInput: unknown, by: string): str
 export function removeAdmin(phoneInput: string, by: string): string {
   const phone = changeable(phoneInput, by);
   db().prepare("DELETE FROM admins WHERE phone = ?").run(phone);
+  forgetAdmin(phone);
   return phone;
 }
 
 export async function adminPhone(): Promise<string | null> {
-  const phone = await sessionPhone();
+  const phone = await sessionId();
   return phone && isAdmin(phone) ? phone : null;
 }
 
 export async function requireAdmin(): Promise<string> {
-  const phone = await sessionPhone();
+  const phone = await sessionId();
   if (!phone) throw new HttpError(401, "Please sign in first.");
   if (!isAdmin(phone)) throw new HttpError(403, "This number is not an IslandHero admin.");
   return phone;

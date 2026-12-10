@@ -4,8 +4,9 @@ import type { Admin, Role } from "@/lib/admin";
 import { useAdmin } from "./AdminShell";
 import { call, pretty } from "./shared";
 
-const req = (method: string, body?: object) =>
-  call<{ admins: Admin[] }>("/api/admin/admins", { method, body: body && JSON.stringify(body) }).then((d) => d.admins);
+const ask = (method: string, body?: object) => call<{ admins: Admin[]; invite?: string }>("/api/admin/admins", { method, body: body && JSON.stringify(body) });
+const req = (method: string, body?: object) => ask(method, body).then((d) => d.admins);
+const abroad = (a: Admin) => a.phone.startsWith("tg:");
 const ROLE: Record<Role, string> = { super: "Super admin", admin: "Admin" };
 
 /** Super admins only: who can use the admin area, and as what. */
@@ -15,12 +16,14 @@ export default function AdminTeam({ me }: { me: string }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<Role>("admin");
+  const [where, setWhere] = useState<"sms" | "telegram">("sms");
+  const [invite, setInvite] = useState<{ name: string; link: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => { req("GET").then(setAdmins).catch((e: Error) => setError(e.message)); }, []);
 
-  const mine = (a: Admin) => pretty(a.phone) === me;
+  const mine = (a: Admin) => a.phone === me;
   const label = (a: Admin) => a.name || (mine(a) ? "You" : pretty(a.phone));
   const run = async (work: () => Promise<Admin[]>, done: string) => {
     setBusy(true);
@@ -36,8 +39,19 @@ export default function AdminTeam({ me }: { me: string }) {
       setBusy(false);
     }
   };
+  const sendInvite = (who: string, body: object) =>
+    run(async () => {
+      const d = await ask("POST", body);
+      if (d.invite) setInvite({ name: who, link: d.invite });
+      return d.admins;
+    }, "Invite link ready");
+  const copy = () => invite && navigator.clipboard.writeText(invite.link).then(() => say("Link copied")).catch(() => say("Please copy it by hand"));
   const add = async (e: FormEvent) => {
     e.preventDefault();
+    if (where === "telegram") {
+      if (await sendInvite(name.trim(), { name, abroad: true })) setName("");
+      return;
+    }
     if (await run(() => req("POST", { name, phone, role }), `${name.trim()} is now ${role === "super" ? "a super admin" : "an admin"}`)) { setName(""); setPhone(""); setRole("admin"); }
   };
   const remove = (a: Admin) => {
@@ -63,7 +77,7 @@ export default function AdminTeam({ me }: { me: string }) {
             <tbody>
               {admins?.map((a) => (
                 <tr key={a.phone}>
-                  <th scope="row">{label(a)}</th><td>{pretty(a.phone)}</td>
+                  <th scope="row">{label(a)}{a.telegram && <small>Telegram: {a.telegram}</small>}</th><td>{abroad(a) ? "Abroad, by Telegram" : pretty(a.phone)}</td>
                   <td>{a.createdAt ? new Date(a.createdAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "In settings"}</td>
                   <td>
                     {a.fixed || mine(a) ? <span className={a.role === "super" ? "ad-own" : ""}>{ROLE[a.role]}</span> : (
@@ -71,6 +85,7 @@ export default function AdminTeam({ me }: { me: string }) {
                         <select className="ad-role" aria-label={`Role of ${label(a)}`} value={a.role} disabled={busy} onChange={(e) => change(a, e.target.value as Role)}>
                           <option value="admin">Admin</option><option value="super">Super admin</option>
                         </select>
+                        {abroad(a) && !a.telegram && <button className="ad-link" disabled={busy} onClick={() => sendInvite(label(a), { phone: a.phone, invite: true })}>{a.invited ? "New invite link" : "Invite again"}</button>}
                         <button className="ad-link red" disabled={busy} onClick={() => remove(a)} aria-label={`Remove ${label(a)}`}>Remove</button>
                       </div>
                     )}
@@ -84,11 +99,27 @@ export default function AdminTeam({ me }: { me: string }) {
         <form className="ad-box ad-form" onSubmit={add}>
           <h2 className="big">Add someone</h2>
           <label>Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="off" required /></label>
-          <label>Mobile number<input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" placeholder="7XXXXXX" autoComplete="off" required /></label>
-          <label>Role<select value={role} onChange={(e) => setRole(e.target.value as Role)}><option value="admin">Admin</option><option value="super">Super admin</option></select></label>
-          <p className="muted">They sign in with an SMS code sent to this number.</p>
+          <fieldset>
+            <legend>Signs in with</legend>
+            <label><input type="radio" name="where" checked={where === "sms"} onChange={() => setWhere("sms")} /> SMS, living in the Maldives</label>
+            <label><input type="radio" name="where" checked={where === "telegram"} onChange={() => setWhere("telegram")} /> Telegram, living abroad</label>
+          </fieldset>
+          {where === "sms" ? (
+            <>
+              <label>Mobile number<input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" placeholder="7XXXXXX" autoComplete="off" required /></label>
+              <label>Role<select value={role} onChange={(e) => setRole(e.target.value as Role)}><option value="admin">Admin</option><option value="super">Super admin</option></select></label>
+              <p className="muted">They sign in with an SMS code sent to this number.</p>
+            </>
+          ) : <p className="muted">You get a link to send them. Opening it connects their Telegram as an admin, and you can change their role later.</p>}
           {error && <p className="ad-err" role="alert">{error}</p>}
-          <button className="btn" disabled={busy}>Add {role === "super" ? "super admin" : "admin"}</button>
+          <button className="btn" disabled={busy}>{where === "telegram" ? "Make invite link" : `Add ${role === "super" ? "super admin" : "admin"}`}</button>
+          {invite && (
+            <div className="ad-inv" role="status">
+              <p><b>Send this to {invite.name} privately.</b> It works once, for 3 days. Whoever opens it becomes an admin.</p>
+              <input readOnly value={invite.link} aria-label="Invite link" onFocus={(e) => e.target.select()} />
+              <button type="button" className="btn teal" onClick={copy}>Copy link</button>
+            </div>
+          )}
         </form>
       </div>
     </>

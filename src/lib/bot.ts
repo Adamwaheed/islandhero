@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { adminCommand, alertAdmins, toggleAlerts } from "./admin-telegram";
 import { alertAreas } from "./areas";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
 import { sendSmsSafe as sendSms } from "./sms"; // never throws; not awaited, so a slow gateway doesn't hold up Telegram
@@ -78,6 +79,7 @@ export async function broadcastRequest(r: RequestRow): Promise<number> {
       }
     }),
   );
+  void alertAdmins(r, sent).catch((err) => console.warn("admin alerts failed", err));
   return sent;
 }
 
@@ -149,7 +151,7 @@ export async function completeRequest(heroId: number, requestId: number): Promis
 
 export type TgUpdate = {
   update_id?: number;
-  message?: { chat: { id: number | string }; text?: string; from?: { first_name?: string }; reply_to_message?: { message_id: number } };
+  message?: { chat: { id: number | string; type?: string }; text?: string; from?: { id?: number | string; first_name?: string; last_name?: string; username?: string }; reply_to_message?: { message_id: number } };
   callback_query?: { id: string; data?: string; from: { id: number | string }; message?: { message_id?: number; chat: { id: number | string } } };
 };
 
@@ -158,6 +160,10 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
   if (u.message?.text) {
     const chatId = String(u.message.chat.id);
     const text = u.message.text.trim();
+    const from = u.message.from;
+    // in a private chat the chat is the person; both must say so
+    const isPrivate = from?.id != null && String(from.id) === chatId && (u.message.chat.type ?? "private") === "private";
+    if (await adminCommand(chatId, text, isPrivate, from?.username ? `@${from.username}` : [from?.first_name, from?.last_name].filter(Boolean).join(" "))) return;
     const m = /^\/start(?:\s+hero_([A-Za-z0-9_-]+))?/.exec(text);
     if (m && m[1]) {
       const hero = db().prepare("SELECT * FROM heroes WHERE start_token = ?").get(m[1]) as HeroRow | undefined;
@@ -209,6 +215,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     const chatId = String(cq.message?.chat.id ?? cq.from.id);
     const hero = db().prepare("SELECT * FROM heroes WHERE chat_id = ?").get(chatId) as HeroRow | undefined;
     let reply = "Please join as a Hero on the website first.";
+    if (cq.data === "alerts:0" && String(cq.from.id) === chatId) reply = toggleAlerts(chatId);
     const [action, idStr] = cq.data.split(":");
     const id = Number(idStr);
     if (hero && Number.isInteger(id)) {

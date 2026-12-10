@@ -1,5 +1,6 @@
-import { addAdmin, listAdmins, removeAdmin, requireSuper, setRole } from "@/lib/admin";
-import { jsonError } from "@/lib/util";
+import { addAdmin, addAdminAbroad, changeable, listAdmins, removeAdmin, requireSuper, setRole } from "@/lib/admin";
+import { inviteLink } from "@/lib/admin-telegram";
+import { HttpError, jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export async function GET() {
   }
 }
 
-type Body = { phone?: string; name?: string; role?: string };
+type Body = { phone?: string; name?: string; role?: string; abroad?: boolean; invite?: boolean };
 async function change(req: Request, verb: string, work: (b: Body, by: string) => string) {
   try {
     const by = await requireSuper();
@@ -27,8 +28,24 @@ async function change(req: Request, verb: string, work: (b: Body, by: string) =>
   }
 }
 
-/** Add an admin: {phone, name, role} */
-export const POST = (req: Request) => change(req, "added admin", (b, by) => addAdmin(String(b.phone ?? ""), String(b.name ?? ""), b.role, by));
+/**
+ * Add an admin: {phone, name, role}. Or someone abroad, who signs in with Telegram: {name, abroad: true}, which returns
+ * an invite link to send them; {phone: their id, invite: true} makes a new link and cancels the old one.
+ */
+export async function POST(req: Request) {
+  const b = (await req.clone().json().catch(() => ({}))) as Body;
+  if (!b.abroad && !b.invite) return change(req, "added admin", (x, by) => addAdmin(String(x.phone ?? ""), String(x.name ?? ""), x.role, by));
+  try {
+    const by = await requireSuper();
+    const id = b.invite ? changeable(String(b.phone ?? ""), by) : addAdminAbroad(String(b.name ?? ""), by);
+    if (!id.startsWith("tg:")) throw new HttpError(400, "They sign in by SMS, and can connect Telegram themselves.");
+    const invite = await inviteLink(id);
+    console.log(`[admin] ${by} invited ${id}`);
+    return Response.json({ admins: listAdmins(), invite });
+  } catch (e) {
+    return jsonError(e);
+  }
+}
 
 /** Change someone's role: {phone, role} */
 export const PATCH = (req: Request) => change(req, "changed the role of", (b, by) => setRole(String(b.phone ?? ""), b.role, by));

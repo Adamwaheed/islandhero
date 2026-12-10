@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BottomNav from "@/components/BottomNav";
 import LogoIcon from "@/components/LogoIcon";
 import Presence from "@/components/Presence";
 
@@ -14,11 +15,15 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
             IslandHero
           </Link>
           <nav>
-            <a className="cta" href="/#ask">Ask for help</a>
+            <a className="cta" href="/">Ask for help</a>
             <a href="/me">My requests</a>
-            <a className="hide-sm" href="/#requests">Live requests</a>
+            <a href="/requests">Requests</a>
             <a href="/hero">Become a Hero</a>
           </nav>
+          <a className="call" href="tel:102">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z" /></svg>
+            Ambulance 102
+          </a>
         </div>
       </header>
       {children}
@@ -28,6 +33,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
           102 ambulance, 118 fire, 119 police, 191 coast guard.
         </div>
       </footer>
+      <BottomNav />
     </>
   );
 }

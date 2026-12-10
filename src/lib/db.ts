@@ -142,6 +142,23 @@ CREATE TABLE IF NOT EXISTS hero_messages (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS hero_messages_hero ON hero_messages(hero_id, id);
+-- admins' Telegram accounts: sign-in without SMS, and alerts (see admin-telegram.ts)
+CREATE TABLE IF NOT EXISTS admin_telegram (
+  admin_id TEXT PRIMARY KEY,     -- their phone, or "tg:…" for those abroad
+  chat_id TEXT NOT NULL UNIQUE,
+  tg_name TEXT NOT NULL DEFAULT '',
+  alerts INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_tokens (
+  token_hash TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,            -- connect | login
+  admin_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS admin_tokens_admin ON admin_tokens(admin_id, kind);
 -- group chat with Heroes (see groups.ts). audience: '' = everyone, otherwise an island
 CREATE TABLE IF NOT EXISTS group_posts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

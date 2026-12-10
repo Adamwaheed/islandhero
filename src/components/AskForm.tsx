@@ -1,10 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
 import OtpInput from "./OtpInput";
 import RequestStatus from "./RequestStatus";
+
+/** One tap to start the sentence, for people who can't type much right now. */
+const STARTS: Record<string, string> = {
+  Medical: "I need medical help: ",
+  "A ride": "I need a ride to ",
+  "Food or water": "I need food or water: ",
+  "Flood or fire": "There is a flood or fire: ",
+  "Elderly care": "An older person needs help: ",
+};
 
 export default function AskForm({ areas }: { areas: AreaOption[] }) {
   const [step, setStep] = useState<"form" | "otp" | "live">("form");
@@ -13,6 +22,7 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
   const [phone, setPhone] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
   const [otpId, setOtpId] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>();
   const [slow, setSlow] = useState(false); // the SMS gateway is taking its time
@@ -113,37 +123,35 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
       </div>
     );
 
+  const started = Object.keys(STARTS).find((k) => text.startsWith(STARTS[k]));
+  const start = (k: string) => {
+    const rest = started ? text.slice(STARTS[started].length) : text;
+    setText(started === k ? rest : (STARTS[k] + rest).slice(0, 600)); // tapping it again takes it out
+    box.current?.focus();
+  };
+
   return (
-    <div className="card strong">
-      <div className="seg">
-        <label htmlFor="need">What do you need?</label>
-        <div className="need">
-          <textarea id="need" rows={4} maxLength={600} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder="Type what you need here." />
-        </div>
+    <form className="af" onSubmit={(e) => { e.preventDefault(); if (!busy) send(); }}>
+      <h1><label htmlFor="need">What do you need?</label></h1>
+      <textarea id="need" ref={box} rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder="A ride to the hospital, medicine, water…" />
+      <div className="af-ch" role="group" aria-label="Common needs">
+        {Object.keys(STARTS).map((k) => <button key={k} type="button" aria-pressed={started === k} onClick={() => start(k)}>{k}</button>)}
       </div>
-      <div className="row2">
-        <div className="seg">
-          <label htmlFor="area">Where are you?</label>
-          <IslandPicker id="area" options={areas} value={area} onChange={setArea} />
-        </div>
-        {me ? (
-          <div className="seg signed">
-            <span className="lbl">Your phone number</span>
-            <span>{me.pretty}</span>
-            <span className="small muted"> · verified · <button type="button" className="linkish" onClick={signOut}>Not you?</button></span>
-          </div>
-        ) : (
-        <div className="seg">
+      <div className="af-f">
+        <label htmlFor="area">Where are you?</label>
+        <IslandPicker id="area" variant="boxed" options={areas} value={area} onChange={setArea} placeholder="Type your island" />
+      </div>
+      {me ? (
+        <p className="af-me">Your number: <b>{me.pretty}</b> <button type="button" className="linkish" onClick={signOut}>Not you?</button></p>
+      ) : (
+        <div className="af-f">
           <label htmlFor="ph">Your phone number</label>
-          <input id="ph" inputMode="tel" autoComplete="tel" placeholder="7xx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input id="ph" type="tel" inputMode="tel" autoComplete="tel" placeholder="7xx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
-        )}
-      </div>
-      <div className="foot">
-        <div className="err">{err}</div>
-        <button className="btn" disabled={busy} onClick={send}>{busy ? (me ? "Sending…" : "Sending code…") : "Send my request"}</button>
-      </div>
-    </div>
+      )}
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn" disabled={busy}>{busy ? (me ? "Sending…" : "Sending code…") : "Get help"}</button>
+      <p className="af-n">{me ? "Heroes on your island are alerted straight away." : "We text you a code, then alert Heroes on your island."}</p>
+    </form>
   );
 }

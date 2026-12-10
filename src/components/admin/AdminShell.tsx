@@ -111,7 +111,7 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
 
   const value = useMemo(() => ({ rows, say: setToast, owner, move, archive, remove }), [rows, owner, move, archive, remove]);
   const waiting = rows.filter((r) => r.status === "open" && !r.archivedAt).length;
-  const at = path.startsWith("/admin/admins") ? "admins" : path.startsWith("/admin/heroes") ? "heroes" : path.startsWith("/admin/groups") ? "groups" : path.startsWith("/admin/sms") ? "sms" : path === "/admin/requests" ? "list" : "board";
+  const at = path.startsWith("/admin/admins") ? "admins" : path.startsWith("/admin/heroes") ? "heroes" : path.startsWith("/admin/groups") ? "groups" : path.startsWith("/admin/sms") ? "sms" : path.startsWith("/admin/telegram") ? "telegram" : path === "/admin/requests" ? "list" : "board";
   const on = (k: string) => (at === k ? "page" : undefined);
 
   return (
@@ -155,6 +155,7 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
           </nav>
           <div className="ad-me">
             <div><b>{me}</b><small>{owner ? "Super admin" : "Admin"}</small></div>
+            <Link href="/admin/telegram">Telegram alerts</Link>
             <a href="/">View public site</a>
             <button onClick={signOut}>Sign out</button>
           </div>

@@ -24,8 +24,8 @@ export async function startSession(phone: string): Promise<void> {
   });
 }
 
-/** The signed-in phone (+960XXXXXXX), or null. */
-export async function sessionPhone(): Promise<string | null> {
+/** Who is signed in: a phone (+960XXXXXXX), or "tg:…" for an admin abroad. Only the admin area should use this. */
+export async function sessionId(): Promise<string | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const row = db().prepare("SELECT phone, expires_at FROM sessions WHERE token_hash = ?").get(sha(token)) as
@@ -34,6 +34,12 @@ export async function sessionPhone(): Promise<string | null> {
   if (!row || row.expires_at < now()) return null;
   db().prepare("UPDATE sessions SET last_seen = ? WHERE token_hash = ?").run(now(), sha(token));
   return row.phone;
+}
+
+/** The signed-in phone, or null. Admins abroad have none, so everything that needs a phone asks them for one. */
+export async function sessionPhone(): Promise<string | null> {
+  const id = await sessionId();
+  return id?.startsWith("+") ? id : null;
 }
 
 export async function endSession(): Promise<void> {

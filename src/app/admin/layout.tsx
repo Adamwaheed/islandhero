@@ -2,6 +2,8 @@ import AdminShell from "@/components/admin/AdminShell";
 import { adminPhone, adminRequests, isSuper } from "@/lib/admin";
 import { groupsUnread } from "@/lib/groups";
 import { heroesUnread } from "@/lib/hero-chat";
+import { adminName } from "@/lib/admin-name";
+import { loginWithTelegram } from "@/lib/admin-telegram";
 import { sessionPhone } from "@/lib/session";
 import { prettyPhone } from "@/lib/util";
 import "./admin.css";
@@ -24,10 +26,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               : "Sign in with an admin phone number first. You will get the usual 6-digit SMS code."}
           </p>
           <a className="btn" href="/me">{phone ? "Use another number" : "Sign in"}</a>
+          <a className="btn teal" href={await loginWithTelegram()}>Sign in with Telegram</a>
+          <p className="muted small">Telegram sign-in is for admins who have connected it, such as those living abroad.</p>
           <a className="ad-link" href="/">Back to IslandHero</a>
         </div>
       </main>
     );
   }
-  return <AdminShell initial={adminRequests()} unread={heroesUnread()} groupUnread={groupsUnread()} me={prettyPhone(admin)} owner={isSuper(admin)}>{children}</AdminShell>;
+  return <AdminShell initial={adminRequests()} unread={heroesUnread()} groupUnread={groupsUnread()} me={adminName(admin)} owner={isSuper(admin)}>{children}</AdminShell>;
 }

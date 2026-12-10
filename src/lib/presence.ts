@@ -25,6 +25,7 @@ function where(path: string): { page: string; phone?: string } {
   const [, a = "", b = ""] = path.split(/[?#]/)[0].split("/");
   if (!a) return { page: "Home" };
   if (a === "me") return { page: "My requests" };
+  if (a === "requests") return { page: "Requests" };
   if (a === "hero") return { page: "Become a Hero" };
   if (a === "admin") return { page: "Admin" };
   if (a === "r") return { page: /^[A-Za-z0-9-]{1,20}$/.test(b) ? `Request ${b}` : "A request" };

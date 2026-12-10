@@ -115,7 +115,7 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
           <h3 style={{ fontSize: 22 }}>Welcome, {joined.nickname}.</h3>
           <p className="muted">You are now a Hero for {joined.area}. You will get requests on Telegram. You are the dot with the white ring in the {joined.area} cluster.</p>
           <div className="row">
-            <a className="btn ghost" href="#network">See the network</a>
+            <a className="btn ghost" href="/hero">See the network</a>
             <button className="btn ghost" onClick={() => { setStep(1); setJoined(null); setNickname(""); setPhone(""); }}>Add another Hero</button>
           </div>
         </>

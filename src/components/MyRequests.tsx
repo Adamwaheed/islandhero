@@ -11,6 +11,7 @@ const t = (ms: number | null) =>
 /** Sign in with phone + OTP, then see every request you made and its live status. */
 export default function MyRequests() {
   const [me, setMe] = useState<{ phone: string; pretty: string; admin?: boolean } | null | undefined>(undefined);
+  const [adminName, setAdminName] = useState<string | null>(null); // an admin abroad, signed in with no phone
   const [list, setList] = useState<(PublicRequest & { chatToken?: string | null; teamChat?: boolean })[] | null>(null);
   const [phone, setPhone] = useState("");
   const [otpId, setOtpId] = useState("");
@@ -21,7 +22,8 @@ export default function MyRequests() {
   const [busy, setBusy] = useState(false);
 
   const loadSession = useCallback(async () => {
-    const s = await api<{ phone: string | null; pretty: string | null; admin?: boolean }>("/api/session").catch(() => ({ phone: null, pretty: null, admin: false }));
+    const s = await api<{ phone: string | null; pretty: string | null; admin?: boolean; adminName?: string | null }>("/api/session").catch(() => ({ phone: null, pretty: null, admin: false, adminName: null }));
+    setAdminName(s.adminName ?? null);
     setMe(s.phone ? { phone: s.phone, pretty: s.pretty!, admin: s.admin } : null);
   }, []);
   useEffect(() => { loadSession(); }, [loadSession]);
@@ -53,7 +55,7 @@ export default function MyRequests() {
   };
   const signOut = async () => {
     await fetch("/api/session", { method: "DELETE" }).catch(() => {});
-    setMe(null); setList(null); setPhone("");
+    setMe(null); setAdminName(null); setList(null); setPhone("");
   };
 
   if (me === undefined) return <p className="muted">Loading…</p>;
@@ -61,6 +63,7 @@ export default function MyRequests() {
   if (!me)
     return (
       <div className="card strong pane" style={{ maxWidth: 520 }}>
+        {adminName && <p>Signed in as <b>{adminName}</b>. <a href="/admin">Open the admin area</a> or <button type="button" className="linkish" onClick={signOut}>sign out</button></p>}
         <h3 style={{ fontSize: 22 }}>Sign in with your phone</h3>
         <p className="muted small" style={{ margin: "6px 0 14px" }}>
           Use the number you asked for help with. We text you a 6-digit code — no password needed.
@@ -98,7 +101,7 @@ export default function MyRequests() {
         </div>
         <div className="row">
           {me.admin && <a className="btn teal" href="/admin">Admin board</a>}
-          <a className="btn" href="/#ask">New request</a>
+          <a className="btn" href="/">New request</a>
           <button className="btn ghost" onClick={signOut}>Sign out</button>
         </div>
       </div>
