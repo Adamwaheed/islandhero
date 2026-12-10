@@ -12,7 +12,10 @@ ALT = {"Kaditheemu":"Kanditheemu","Bilehffahi":"Bileffahi","Agolhitheemu":"Angol
        "Maduvvari":"Maduvvaree","Kudafari":"Kudafaree","Kadoodhoo":"Kandoodhoo","Dhidhdhoo":"Dhiddhoo","Biledhdhoo":"Bileddhoo",
        "Vaanee":"Vaani","Gemanafushi":"Gemanafushi","Fuvahmulah":"Fuvammulah Foammulah","Maradhoo-Feydhoo":"Maradhoo Feydhoo"}
 out = [
-  {"name":"Malé","kind":"city","atoll":"Malé City","keywords":"Male Maale capital Henveiru Galolhu Machchangolhi Maafannu"},
+  {"name":"Henveiru (Malé)","kind":"city","atoll":"Malé City","keywords":"Male Maale capital Henveyru Henveeru"},
+  {"name":"Galolhu (Malé)","kind":"city","atoll":"Malé City","keywords":"Male Maale capital Galolu"},
+  {"name":"Machchangolhi (Malé)","kind":"city","atoll":"Malé City","keywords":"Male Maale capital Machangolhi Macchangolhi Machchangoalhi"},
+  {"name":"Maafannu (Malé)","kind":"city","atoll":"Malé City","keywords":"Male Maale capital Mafannu Maafanu"},
   {"name":"Hulhumalé","kind":"city","atoll":"Malé City","keywords":"Hulhumale Hulhumaale"},
   {"name":"Vilimalé","kind":"city","atoll":"Malé City","keywords":"Villimale Villingili Vilimaale"},
   {"name":"Hulhulé (Velana Airport)","kind":"city","atoll":"Malé City","keywords":"Hulhule airport Velana"},

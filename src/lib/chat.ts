@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { EventEmitter } from "node:events";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
+import { NoAnswer } from "./slow-http";
 import { sendSms } from "./sms";
 import { sendMessage } from "./telegram";
 import { escapeHtml as e, HttpError } from "./util";
@@ -80,8 +81,8 @@ export function chatData(r: RequestRow) {
 
 const SMS_GAP_MS = 2 * 60_000;
 
-/** Text the requester their chat link, on an admin's behalf. Throws if the SMS wasn't sent, so the admin knows. */
-async function textChatLink(r: RequestRow) {
+/** Text the requester their chat link, on an admin's behalf. Throws if the SMS wasn't sent; returns a note if we can't tell. */
+async function textChatLink(r: RequestRow): Promise<string | undefined> {
   const at = now();
   // claimed before sending, so two admins (or a double click) can't text the same person twice
   const claim = db()
@@ -91,6 +92,10 @@ async function textChatLink(r: RequestRow) {
   try {
     await sendSms(r.phone, `IslandHero: our team wants to help with your request ${r.code}. Join the chat: ${chatLink(chatToken(r))}`);
   } catch (err) {
+    if (err instanceof NoAnswer) {
+      console.warn(`[chat sms unsure] ${r.code}`, err.message);
+      return "The SMS service didn’t confirm, so they may not get the link. If they don’t join, call them.";
+    }
     db().prepare("UPDATE requests SET chat_sms_at = ? WHERE id = ? AND chat_sms_at = ?").run(r.chat_sms_at, r.id, at);
     console.error(`[chat sms failed] ${r.code}`, err);
     throw new HttpError(502, "The SMS could not be sent, so they were not told. Try again, or call them.");
@@ -100,7 +105,8 @@ async function textChatLink(r: RequestRow) {
 const finished = () => new HttpError(409, "This request is finished. Move it back to Waiting or In progress to chat.");
 
 /** An admin writes to the requester. The first message starts the chat and texts the requester the link. */
-export async function adminMessage(requestId: number, input: string): Promise<void> {
+export async function adminMessage(requestId: number, input: string): Promise<string | undefined> {
+  let note: string | undefined;
   const body = input.trim();
   if (!body) throw new HttpError(400, "Type a message first.");
   if (body.length > 1000) throw new HttpError(400, "Please keep messages under 1000 characters.");
@@ -108,21 +114,22 @@ export async function adminMessage(requestId: number, input: string): Promise<vo
   if (!r) throw new HttpError(404, "Request not found.");
   if (r.status !== "open" && r.status !== "accepted") throw finished();
   if (r.admin_chat_at == null) {
-    await textChatLink(r);
+    note = await textChatLink(r);
     const first = db().prepare("UPDATE requests SET admin_chat_at = ? WHERE id = ? AND admin_chat_at IS NULL").run(now(), r.id);
     if (first.changes) addMessage(r.id, "system", "The IslandHero team joined the chat.");
   }
   addMessage(r.id, "admin", body);
   await relayToHero(getRequest(r.id)!, body, "admin").catch((err) => console.warn("relay to hero failed", err));
+  return note;
 }
 
 /** Text the link again to someone who hasn't joined. */
-export async function resendChatLink(requestId: number): Promise<void> {
+export async function resendChatLink(requestId: number): Promise<string | undefined> {
   const r = getRequest(requestId);
   if (!r) throw new HttpError(404, "Request not found.");
   if (r.status !== "open" && r.status !== "accepted") throw finished();
   if (r.admin_chat_at == null) throw new HttpError(409, "Start the chat first.");
-  await textChatLink(r);
+  return textChatLink(r);
 }
 
 /** A message typed on the web, by the requester or an admin, goes to the Hero's Telegram. */

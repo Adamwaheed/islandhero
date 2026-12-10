@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { db, now } from "./db";
 import { MsgOwlError, owlSendOtp, owlVerifyOtp } from "./msgowl";
+import { NoAnswer } from "./slow-http";
 import { sendSms, smsIsSimulated } from "./sms";
 import { type Client, HttpError } from "./util";
 
@@ -73,10 +74,13 @@ const provider = () => (process.env.OTP_PROVIDER === "msgowl" ? "msgowl" : "loca
 const hash = (id: string, code: string) =>
   crypto.createHmac("sha256", process.env.OTP_SECRET || "dev-secret").update(`${id}:${code}`).digest("hex");
 
-function gatewayError(e: unknown): never {
+/** Don't keep someone in trouble waiting for a slow SMS gateway: after this long they see the code box while we keep trying. */
+const PATIENCE_MS = 8000;
+
+function gatewayError(e: unknown, message = "We could not send the code just now. Please try again."): never {
   console.error("[otp gateway]", e);
   if (e instanceof MsgOwlError && e.status === 429) throw new HttpError(429, "Too many codes are being sent right now. Please try again in a minute.");
-  throw new HttpError(502, "We could not send the code just now. Please try again.");
+  throw new HttpError(502, message);
 }
 
 /** Create a code, text it, and return its id. In development with simulated SMS, the code is returned too. */
@@ -98,14 +102,32 @@ export async function issueOtp(phone: string, purpose: OtpPurpose, payload: unkn
   const undo = () => db().prepare("DELETE FROM otps WHERE id = ?").run(id);
 
   if (provider() === "msgowl") {
+    const sending = owlSendOtp(phone).then(
+      (r) => {
+        db().prepare("UPDATE otps SET provider_ref = ? WHERE id = ?").run(String(r.id), id);
+        return { slow: false };
+      },
+      (e) => {
+        // sent, but they never said so: the code may well arrive, so keep it usable
+        if (e instanceof NoAnswer) { console.warn("[otp gateway]", e.message); return { slow: true }; }
+        undo();
+        throw e;
+      },
+    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const patience = new Promise<{ slow: boolean }>((r) => { timer = setTimeout(() => r({ slow: true }), PATIENCE_MS); });
     try {
-      const ref = String((await owlSendOtp(phone)).id);
-      db().prepare("UPDATE otps SET provider_ref = ? WHERE id = ?").run(ref, id);
+      const { slow } = await Promise.race([sending, patience]);
+      if (slow) {
+        db().prepare("UPDATE otps SET expires_at = expires_at + ? WHERE id = ?").run(TTL_MS, id); // it will arrive late
+        sending.catch((e) => console.error("[otp gateway] failed after the wait", e));
+      }
+      return { otpId: id, devCode: undefined, slow };
     } catch (e) {
-      undo();
       gatewayError(e);
+    } finally {
+      clearTimeout(timer);
     }
-    return { otpId: id, devCode: undefined };
   }
 
   try {
@@ -115,7 +137,7 @@ export async function issueOtp(phone: string, purpose: OtpPurpose, payload: unkn
     gatewayError(e);
   }
   const showCode = smsIsSimulated() && process.env.NODE_ENV !== "production";
-  return { otpId: id, devCode: showCode ? code : undefined };
+  return { otpId: id, devCode: showCode ? code : undefined, slow: false };
 }
 
 type OtpRow = {
@@ -142,7 +164,7 @@ export async function verifyOtp<T>(otpId: string, code: string, purpose: OtpPurp
     try {
       ok = await owlVerifyOtp(row.phone, clean);
     } catch (e) {
-      gatewayError(e);
+      gatewayError(e, "We could not check the code just now. Please enter it again.");
     }
   } else {
     ok = crypto.timingSafeEqual(Buffer.from(hash(row.id, clean)), Buffer.from(row.code_hash));

@@ -15,6 +15,7 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
   const [busy, setBusy] = useState(false);
   const [otpId, setOtpId] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>();
+  const [slow, setSlow] = useState(false); // the SMS gateway is taking its time
   const [otpReset, setOtpReset] = useState(0);
   const [code, setCode] = useState("");
   // signed in = this device already verified a phone with an OTP
@@ -50,9 +51,9 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
       return;
     }
     try {
-      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "request", text, area, phone });
+      const r = await api<{ otpId: string; devCode?: string; slow?: boolean }>("/api/otp", { purpose: "request", text, area, phone });
       setOtpId(r.otpId);
-      setDevCode(r.devCode);
+      setDevCode(r.devCode); setSlow(!!r.slow);
       setStep("otp");
     } catch (e) {
       setErr((e as Error).message);
@@ -100,7 +101,8 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
           <p className="muted small" style={{ margin: "6px 0 0" }}>
             We sent it by SMS to {phone}. Your request goes out the moment the code matches.
           </p>
-          {devCode && <p className="devcode">Development mode: the code is <b>{devCode}</b></p>}
+          {slow && <p className="devcode" role="status">SMS is slow right now, so your code may take a few minutes. Please stay on this page.</p>}
+            {devCode && <p className="devcode">Development mode: the code is <b>{devCode}</b></p>}
           <OtpInput onComplete={verify} disabled={busy} resetKey={otpReset} />
           <div className="err">{err}</div>
           <div className="row">

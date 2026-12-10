@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
+import { alertAreas } from "./areas";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
-import { sendSmsSafe as sendSms } from "./sms";
+import { sendSmsSafe as sendSms } from "./sms"; // never throws; not awaited, so a slow gateway doesn't hold up Telegram
 import { activeRequestFor, addMessage, chatLink, chatToken } from "./chat";
 import { groupOf, heroPost, toggleMute } from "./groups";
 import { heroToTeam, isFromTeam } from "./hero-chat";
@@ -63,7 +64,7 @@ export async function sendAlert(r: RequestRow, h: HeroRow): Promise<void> {
 
 /** Send a new request to the Heroes of that island or resort (only those who have linked Telegram). */
 export async function broadcastRequest(r: RequestRow): Promise<number> {
-  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND area = ?").all(r.area) as HeroRow[])
+  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND area IN (SELECT value FROM json_each(?))").all(JSON.stringify(alertAreas(r.area))) as HeroRow[])
     // with a real bot, skip simulator / sample Heroes — Telegram can't reach them
     .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
   let sent = 0;
@@ -109,7 +110,7 @@ export async function acceptRequest(heroId: number, requestId: number): Promise<
   }
   await sendMessage(hero.chat_id!, assignedText(r), [[{ text: "Mark as done", data: `done:${r.id}` }]]);
   addMessage(r.id, "system", `${heroLabel(hero)} accepted your request and will call you soon. You can also chat here.`);
-  await sendSms(
+  void sendSms(
     r.phone,
     `IslandHero: ${hero.nickname} from ${hero.area} accepted your request ${r.code} and will call you soon. Chat with them: ${chatLink(chatToken(r))}`,
   );
@@ -140,7 +141,7 @@ export async function completeRequest(heroId: number, requestId: number): Promis
     await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\n${tail}`);
   }
   addMessage(r.id, "system", `${hero.nickname} marked this request as done. Thank you for using IslandHero.`);
-  await sendSms(r.phone, `IslandHero: your request ${r.code} is marked as completed. We hope you are okay.`);
+  void sendSms(r.phone, `IslandHero: your request ${r.code} is marked as completed. We hope you are okay.`);
   return "Marked as done. Thank you!";
 }
 
@@ -175,7 +176,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
           `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.`,
       );
       // Catch up on requests from their island that are still waiting for someone
-      const open = db().prepare("SELECT * FROM requests WHERE status = 'open' AND area = ? ORDER BY created_at DESC LIMIT 5").all(hero.area) as RequestRow[];
+      const open = db().prepare("SELECT * FROM requests WHERE status = 'open' AND area IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 5").all(JSON.stringify(alertAreas(hero.area))) as RequestRow[];
       const linked = getHero(hero.id)!;
       for (const r of open.reverse()) await sendAlert(r, linked);
       return;

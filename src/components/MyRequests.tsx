@@ -14,6 +14,7 @@ export default function MyRequests() {
   const [phone, setPhone] = useState("");
   const [otpId, setOtpId] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>();
+  const [slow, setSlow] = useState(false); // the SMS gateway is taking its time
   const [otpReset, setOtpReset] = useState(0);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,8 +37,8 @@ export default function MyRequests() {
   const sendCode = async () => {
     setErr(""); setBusy(true);
     try {
-      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "login", phone });
-      setOtpId(r.otpId); setDevCode(r.devCode);
+      const r = await api<{ otpId: string; devCode?: string; slow?: boolean }>("/api/otp", { purpose: "login", phone });
+      setOtpId(r.otpId); setDevCode(r.devCode); setSlow(!!r.slow);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const verify = async (code: string) => {
@@ -75,6 +76,7 @@ export default function MyRequests() {
         ) : (
           <>
             <p className="small">Enter the code sent to {phone}.</p>
+            {slow && <p className="devcode" role="status">SMS is slow right now, so your code may take a few minutes. Please stay on this page.</p>}
             {devCode && <p className="devcode">Development mode: the code is <b>{devCode}</b></p>}
             <OtpInput onComplete={verify} disabled={busy} resetKey={otpReset} />
             <div className="err">{err}</div>

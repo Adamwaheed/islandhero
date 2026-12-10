@@ -37,8 +37,9 @@ export default function AdminRequestView({ id }: { id: number }) {
     setBusy(true);
     setChatErr("");
     try {
-      setDetail(await call<Detail>(`/api/admin/requests/${id}/chat`, { method: "POST", body: JSON.stringify(body) }));
-      if (done) say(done);
+      const d = await call<Detail & { note?: string }>(`/api/admin/requests/${id}/chat`, { method: "POST", body: JSON.stringify(body) });
+      setDetail(d);
+      if (d.note || done) say(d.note || done);
       return true;
     } catch (e) {
       setChatErr((e as Error).message);

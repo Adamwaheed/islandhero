@@ -7,7 +7,7 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import { db, now } from "../src/lib/db";
 
-const AREAS = ["Malé", "Hulhumalé", "Vilimalé", "HDh. Vaikaradhoo", "HDh. Kulhudhuffushi", "S. Hithadhoo"];
+const AREAS = ["Maafannu (Malé)", "Hulhumalé", "Vilimalé", "HDh. Vaikaradhoo", "HDh. Kulhudhuffushi", "S. Hithadhoo"];
 
 const names = ["Aishath", "Ibrahim", "Mariyam", "Hassan", "Fathimath", "Ahmed", "Hawwa", "Ali", "Aminath", "Mohamed", "Shifa", "Ismail",
   "Nashwa", "Yoosuf", "Zeena", "Hussain", "Mausoom", "Riya", "Naail", "Lamha", "Shaheem", "Eeman", "Boat Ali", "Night owl", "Moosa", "Sana",

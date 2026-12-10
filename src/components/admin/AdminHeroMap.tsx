@@ -77,8 +77,8 @@ export default function AdminHeroMap({ heroes, waiting, tall }: { heroes: Hero[]
               <g key={p.area} transform={`translate(${p.x},${p.y})`} className={n ? "pl need" : "pl"}>
                 <circle className="bub" r={p.r} />
                 {p.dots.map((d) => <line key={d.hero.id} x1={d.px} y1={d.py} x2={d.x} y2={d.y} />)}
-                <Link href={`/admin/groups?area=${encodeURIComponent(p.area)}`} className="hub" aria-label={`${p.area}: ${p.dots.length} Heroes${n ? `, ${n} waiting for help` : ""}. Message them all.`}>
-                  <title>{`${p.area}: message every Hero here`}</title>
+                <Link href={p.dots.length ? `/admin/groups?area=${encodeURIComponent(p.area)}` : "/admin"} className="hub" aria-label={`${p.area}: ${p.dots.length} Heroes${n ? `, ${n} waiting for help` : ""}. ${p.dots.length ? "Message them all" : "Open the board"}.`}>
+                  <title>{p.dots.length ? `${p.area}: message every Hero here` : `${p.area}: no Heroes yet`}</title>
                   <rect x={-Math.min(p.r, 64)} y={-20} width={Math.min(p.r, 64) * 2} height={40} fill="transparent" />
                   <text y={n ? -2 : 4} className="is">{cut(p.area, 15)}</text>
                   {n > 0 && <text y={13} className="nd">{n === 1 ? "1 needs help" : `${n} need help`}</text>}

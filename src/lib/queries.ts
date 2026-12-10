@@ -1,3 +1,4 @@
+import { alertAreas } from "./areas";
 import { db } from "./db";
 import { countHere } from "./presence";
 
@@ -57,7 +58,7 @@ export function networkData(): NetworkData {
     )
     .all() as { id: number; nickname: string; area: string; linked: number; helping: number; alertedAt: number | null }[];
   const open = (db().prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'open'").get() as { n: number }).n;
-  const pending = (db().prepare("SELECT DISTINCT area FROM requests WHERE status = 'open' AND code IS NOT NULL").all() as { area: string }[]).map((r) => r.area);
+  const pending = [...new Set((db().prepare("SELECT DISTINCT area FROM requests WHERE status = 'open' AND code IS NOT NULL").all() as { area: string }[]).flatMap((r) => alertAreas(r.area)))];
   return { areas, heroes: heroes.map((h) => ({ ...h, linked: !!h.linked, helping: !!h.helping })), open, pending, online: countHere() };
 }
 
@@ -75,7 +76,7 @@ export function heroStats() {
 
 /** A few well-known places with no Hero yet, shown as dashed rings on the /hero banner. */
 export function waitingPlaces(n = 4): string[] {
-  const wanted = ["Malé", "Hulhumalé", "S. Hithadhoo", "Gn. Fuvahmulah", "HDh. Kulhudhuffushi", "GDh. Thinadhoo", "L. Fonadhoo",
+  const wanted = ["Hulhumalé", "S. Hithadhoo", "Gn. Fuvahmulah", "HDh. Kulhudhuffushi", "GDh. Thinadhoo", "L. Fonadhoo",
     "R. Ugoofaaru", "B. Eydhafushi", "N. Velidhoo", "Th. Veymandoo", "AA. Rasdhoo", "HDh. Vaikaradhoo", "K. Maafushi"];
   const taken = new Set((db().prepare("SELECT DISTINCT area FROM heroes WHERE chat_id IS NOT NULL").all() as { area: string }[]).map((r) => r.area));
   return wanted.filter((w) => !taken.has(w)).slice(0, n);

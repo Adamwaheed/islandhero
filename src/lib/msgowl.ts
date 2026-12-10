@@ -1,3 +1,5 @@
+import { slowRequest } from "./slow-http";
+
 /**
  * MessageOwl (https://www.msgowl.com/docs) — Maldivian SMS gateway.
  *   SMS:  POST https://rest.msgowl.com/messages  {recipients, sender_id, body}   (scope: message.write)
@@ -25,19 +27,16 @@ function key(kind: "sms" | "otp") {
 }
 
 async function call<T>(kind: "sms" | "otp", url: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(url, {
+  const { status, text, retryAfter: retry } = await slowRequest(url, {
     method: init.method || "POST",
-    signal: AbortSignal.timeout(10000),
     headers: { Authorization: `AccessKey ${key(kind)}`, "Content-Type": "application/json", Accept: "application/json" },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
-  const text = await res.text();
   let data: unknown = {};
   try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
-  if (!res.ok) {
-    const msg = (data as { message?: string }).message || `MessageOwl answered ${res.status}`;
-    const retry = res.headers.get("retry-after");
-    throw new MsgOwlError(res.status, retry ? `${msg} (retry after ${retry}s)` : msg);
+  if (status < 200 || status >= 300) {
+    const msg = (data as { message?: string }).message || `MessageOwl answered ${status}`;
+    throw new MsgOwlError(status, retry ? `${msg} (retry after ${retry}s)` : msg);
   }
   return data as T;
 }

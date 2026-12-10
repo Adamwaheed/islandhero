@@ -13,10 +13,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const id = Number((await params).id);
     if (!Number.isInteger(id)) throw new HttpError(404, "Request not found.");
     const { body, resend } = (await req.json()) as { body?: string; resend?: boolean };
-    if (resend === true) await resendChatLink(id);
-    else await adminMessage(id, String(body ?? ""));
+    const note = resend === true ? await resendChatLink(id) : await adminMessage(id, String(body ?? ""));
     console.log(`[admin] ${admin} ${resend === true ? "resent the chat link for" : "wrote in the chat of"} request ${id}`);
-    return Response.json(adminDetail(id));
+    return Response.json({ ...adminDetail(id), note });
   } catch (e) {
     return jsonError(e);
   }

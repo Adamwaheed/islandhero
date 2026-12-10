@@ -6,7 +6,10 @@ export type AreaKind = "city" | "island" | "resort";
 export type AreaOption = { name: string; kind: AreaKind; atoll: string; keywords: string };
 
 export const AREA_DATA: AreaOption[] = [
-  {"name": "Malé", "kind": "city", "atoll": "Malé City", "keywords": "Male Maale capital Henveiru Galolhu Machchangolhi Maafannu"},
+  {"name": "Henveiru (Malé)", "kind": "city", "atoll": "Malé City", "keywords": "Male Maale capital Henveyru Henveeru"},
+  {"name": "Galolhu (Malé)", "kind": "city", "atoll": "Malé City", "keywords": "Male Maale capital Galolu"},
+  {"name": "Machchangolhi (Malé)", "kind": "city", "atoll": "Malé City", "keywords": "Male Maale capital Machangolhi Macchangolhi Machchangoalhi"},
+  {"name": "Maafannu (Malé)", "kind": "city", "atoll": "Malé City", "keywords": "Male Maale capital Mafannu Maafanu"},
   {"name": "Hulhumalé", "kind": "city", "atoll": "Malé City", "keywords": "Hulhumale Hulhumaale"},
   {"name": "Vilimalé", "kind": "city", "atoll": "Malé City", "keywords": "Villimale Villingili Vilimaale"},
   {"name": "Hulhulé (Velana Airport)", "kind": "city", "atoll": "Malé City", "keywords": "Hulhule airport Velana"},

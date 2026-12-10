@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 
+import { MALE } from "./areas";
 import { AREA_DATA, type AreaOption } from "./areas-data";
 
 /** Every selectable location: Malé City areas, all inhabited islands, all registered resorts (see areas-data.ts). */
@@ -162,6 +163,22 @@ CREATE TABLE IF NOT EXISTS group_settings (
   share INTEGER NOT NULL DEFAULT 1,   -- do Heroes get each other's replies?
   read_id INTEGER NOT NULL DEFAULT 0  -- last post an admin has read
 );
+-- one SMS to everyone seeking help (see sms-all.ts)
+CREATE TABLE IF NOT EXISTS sms_blasts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  audience TEXT NOT NULL,        -- now | ever
+  area TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  owner_phone TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sms_blast_sends (
+  blast_id INTEGER NOT NULL REFERENCES sms_blasts(id),
+  phone TEXT NOT NULL,
+  status TEXT NOT NULL,          -- wait | sending | sent | failed | unsure
+  PRIMARY KEY (blast_id, phone)
+);
+CREATE INDEX IF NOT EXISTS sms_blast_sends_status ON sms_blast_sends(status);
 -- admins added from the admin board; the owners in ADMIN_PHONES are not stored here
 CREATE TABLE IF NOT EXISTS admins (
   phone TEXT PRIMARY KEY,
@@ -263,13 +280,16 @@ export function db(): Database.Database {
   return conn;
 }
 
-/** Locations with their kind, atoll and search words — for the island picker. */
+/**
+ * Locations with their kind, atoll and search words, for the island picker. Plain "Malé" stays in the table for
+ * those who joined before its wards were split, but can't be chosen.
+ */
 export function listAreaOptions(): AreaOption[] {
-  return db().prepare("SELECT name, kind, atoll, keywords FROM areas ORDER BY sort, name").all() as AreaOption[];
+  return db().prepare("SELECT name, kind, atoll, keywords FROM areas WHERE name != ? ORDER BY sort, name").all(MALE) as AreaOption[];
 }
 
 export function listAreas(): string[] {
-  return (db().prepare("SELECT name FROM areas ORDER BY sort, name").all() as { name: string }[]).map((r) => r.name);
+  return (db().prepare("SELECT name FROM areas WHERE name != ? ORDER BY sort, name").all(MALE) as { name: string }[]).map((r) => r.name);
 }
 
 export function getRequest(id: number): RequestRow | undefined {

@@ -93,6 +93,12 @@ The top of the admin board shows everyone with the website open right now and wh
 
 **Group chat** in the admin menu sends a Telegram message to all Heroes or to one island (`src/lib/groups.ts`). Heroes answer with Telegram's Reply on it; their answer shows up on that page and, unless an admin turns it off for that group, goes to the other Heroes too. Heroes can mute each other's messages with the button under them.
 
+### SMS to everyone
+
+Owners can text everyone who is waiting or being helped, or everyone who has ever asked, from **SMS** in the admin menu (`src/lib/sms-all.ts`). One SMS per number; people whose requests were removed are left out.
+
+MessageOwl is sometimes very slow, so `src/lib/slow-http.ts` opens several connections and uses the first that works. A code that takes over 8 seconds to hand over no longer fails: the person sees the code box and a note that it may be late.
+
 ### Asking Heroes again
 
 While a request is waiting, its admin page lists the Heroes on that island and then the rest of the atoll. **Send again** alerts one Hero; **Ask one by one** alerts the next Hero every 2 minutes until someone accepts (`src/lib/dispatch.ts`). Telegram has no read receipts for bots, so alerts carry a **See details** link (`/h/<token>`): the admin sees when a Hero opened it and whether they have it open now. On the Hero graph, clusters with someone waiting blink.

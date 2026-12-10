@@ -1,5 +1,6 @@
 import { startRelays } from "./lib/dispatch";
 import { startPump } from "./lib/groups";
+import { startSmsPump } from "./lib/sms-all";
 import { shouldPoll, startPolling } from "./lib/poller";
 
 // Begin Telegram polling when configured for it (TELEGRAM_MODE=polling, the default outside production).
@@ -8,3 +9,4 @@ if (shouldPoll()) startPolling();
 startRelays();
 // Send group messages a restart interrupted.
 startPump();
+startSmsPump();

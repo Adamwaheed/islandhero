@@ -1,4 +1,5 @@
 import { adminRequest } from "./admin";
+import { alertAreas } from "./areas";
 import { sendAlert } from "./bot";
 import { listMessages, requesterOnline } from "./chat";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
@@ -22,17 +23,17 @@ export type HeroAlertInfo = {
 export function heroesFor(r: RequestRow): HeroAlertInfo[] {
   const rows = db()
     .prepare(
-      `SELECT h.id, h.nickname, h.area, h.chat_id AS chatId, h.area != @area AS nearby,
+      `SELECT h.id, h.nickname, h.area, h.chat_id AS chatId, h.area NOT IN (SELECT value FROM json_each(@here)) AS nearby,
          EXISTS (SELECT 1 FROM requests x WHERE x.hero_id = h.id AND x.status = 'accepted') AS busy,
          EXISTS (SELECT 1 FROM declines d WHERE d.request_id = @id AND d.hero_id = h.id) AS declined,
          n.sent_at AS sentAt, n.seen_at AS seenAt, COALESCE(n.active_at, 0) > @active AS viewing
        FROM heroes h JOIN areas a ON a.name = h.area
        LEFT JOIN notifications n ON n.request_id = @id AND n.hero_id = h.id
        WHERE h.chat_id IS NOT NULL AND h.phone != @phone
-         AND (h.area = @area OR (a.atoll != '' AND a.atoll = (SELECT atoll FROM areas WHERE name = @area)))
+         AND (h.area IN (SELECT value FROM json_each(@here)) OR (a.atoll != '' AND a.atoll = (SELECT atoll FROM areas WHERE name = @area)))
        ORDER BY nearby, h.id`,
     )
-    .all({ id: r.id, area: r.area, phone: r.phone, active: now() - ACTIVE_MS }) as (Omit<HeroAlertInfo, "nearby" | "busy" | "declined" | "viewing"> & { chatId: string; nearby: number; busy: number; declined: number; viewing: number })[];
+    .all({ id: r.id, area: r.area, here: JSON.stringify(alertAreas(r.area)), phone: r.phone, active: now() - ACTIVE_MS }) as (Omit<HeroAlertInfo, "nearby" | "busy" | "declined" | "viewing"> & { chatId: string; nearby: number; busy: number; declined: number; viewing: number })[];
   return rows
     .filter((h) => telegramIsSimulated() || isRealChat(h.chatId))
     .map(({ chatId: _, ...h }) => ({ ...h, nearby: !!h.nearby, busy: !!h.busy, declined: !!h.declined, viewing: !!h.viewing }));

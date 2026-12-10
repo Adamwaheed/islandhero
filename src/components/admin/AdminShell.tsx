@@ -103,7 +103,7 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
 
   const value = useMemo(() => ({ rows, say: setToast, owner, move, archive, remove }), [rows, owner, move, archive, remove]);
   const waiting = rows.filter((r) => r.status === "open" && !r.archivedAt).length;
-  const at = path.startsWith("/admin/admins") ? "admins" : path.startsWith("/admin/heroes") ? "heroes" : path.startsWith("/admin/groups") ? "groups" : path === "/admin/requests" ? "list" : "board";
+  const at = path.startsWith("/admin/admins") ? "admins" : path.startsWith("/admin/heroes") ? "heroes" : path.startsWith("/admin/groups") ? "groups" : path.startsWith("/admin/sms") ? "sms" : path === "/admin/requests" ? "list" : "board";
   const on = (k: string) => (at === k ? "page" : undefined);
 
   return (
@@ -132,6 +132,12 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
               <svg {...icon}><path d="M4 4h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-5 4V4z" /><path d="M9 18h7l5 3V10" /></svg>
               <span>Group chat</span>{posts > 0 && <i className="ad-n" aria-label={`${posts} new group messages`}>{posts}</i>}
             </Link>
+            {owner && (
+              <Link href="/admin/sms" aria-current={on("sms")}>
+                <svg {...icon}><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 18h4" /></svg>
+                <span>SMS</span>
+              </Link>
+            )}
             {owner && (
               <Link href="/admin/admins" aria-current={on("admins")}>
                 <svg {...icon}><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>

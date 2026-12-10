@@ -97,6 +97,12 @@
 .ad-chat .m small.bad { color: var(--brand); }
 @media (max-width: 1080px) { .ad-grp { grid-template-columns: minmax(0, 1fr); } .ad-gl { flex-direction: row; max-height: none; overflow-x: auto; } .ad-gl button { flex: none; background: var(--bg); } .ad-grp .ad-chat { height: 70dvh; } }
 
+.ad-form select, .ad-form textarea { width: 100%; padding: 0 12px; height: 48px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 16px; font-weight: 400; }
+.ad-form textarea { height: auto; padding: 12px 14px; line-height: 23px; resize: vertical; }
+.ad-sms { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.4fr); gap: 24px; align-items: start; }
+.ad-sms td { vertical-align: top; overflow-wrap: anywhere; }
+@media (max-width: 1080px) { .ad-sms { grid-template-columns: minmax(0, 1fr); } }
+
 /* who is on the website */
 .ad-online { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .ad-online h2 { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0; }

@@ -79,7 +79,8 @@ header.top nav a.cta { background: var(--brand); color: var(--on-brand); }
 .foot .btn { width: 100%; min-height: 60px; font-size: 19px; border-radius: 14px; }
 .pane { padding: 22px; }
 .otp { display: flex; gap: 8px; margin: 14px 0 6px; }
-.otp input { width: 52px; height: 62px; text-align: center; font-size: 28px; font-weight: 700; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); }
+.otp input { width: 100%; max-width: 340px; height: 62px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 0.3em; padding: 0 0 0 0.3em; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); }
+.otp input::placeholder { font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .otp input:focus { border-color: var(--ink); outline: none; }
 .devcode { background: var(--alt); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
 .tl { list-style: none; margin: 16px 0 0; padding: 0; }
@@ -92,7 +93,7 @@ header.top nav a.cta { background: var(--brand); color: var(--on-brand); }
 .sos b { color: var(--ink); white-space: nowrap; }
 @media (max-width: 560px) {
   .row2 { grid-template-columns: 1fr; } .row2 .seg + .seg { border-left: 0; }
-  .otp input { width: 42px; height: 54px; }
+  .otp input { max-width: none; }
   .need { flex-direction: column-reverse; align-items: stretch; }
   .mic { flex-direction: row; width: auto; gap: 12px; font-size: 15px; } .mic .disc { width: 60px; height: 60px; }
   .seg { padding: 14px 16px; }

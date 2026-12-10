@@ -16,6 +16,7 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
   const [busy, setBusy] = useState(false);
   const [otpId, setOtpId] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>();
+  const [slow, setSlow] = useState(false); // the SMS gateway is taking its time
   const [otpReset, setOtpReset] = useState(0);
   const [joined, setJoined] = useState<Joined | null>(null);
 
@@ -37,8 +38,8 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
     if (nickname.trim().length < 2) return setErr("Please enter a nickname (2 letters or more).");
     setBusy(true);
     try {
-      const r = await api<{ otpId: string; devCode?: string }>("/api/otp", { purpose: "hero", area, nickname, phone });
-      setOtpId(r.otpId); setDevCode(r.devCode); setStep(2);
+      const r = await api<{ otpId: string; devCode?: string; slow?: boolean }>("/api/otp", { purpose: "hero", area, nickname, phone });
+      setOtpId(r.otpId); setDevCode(r.devCode); setSlow(!!r.slow); setStep(2);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
@@ -80,7 +81,8 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
         <>
           <h3 style={{ fontSize: 22 }}>Verify your phone</h3>
           <p className="muted small" style={{ margin: "6px 0 0" }}>Enter the 6-digit code sent to {phone}.</p>
-          {devCode && <p className="devcode">Development mode: the code is <b>{devCode}</b></p>}
+          {slow && <p className="devcode" role="status">SMS is slow right now, so your code may take a few minutes. Please stay on this page.</p>}
+            {devCode && <p className="devcode">Development mode: the code is <b>{devCode}</b></p>}
           <OtpInput onComplete={verify} disabled={busy} resetKey={otpReset} />
           <div className="err">{err}</div>
           <div className="row">

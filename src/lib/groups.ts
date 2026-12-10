@@ -1,3 +1,4 @@
+import { groupAreas } from "./areas";
 import { db, now, type HeroRow } from "./db";
 import { isRealChat, sendMessage, telegramIsSimulated, type Keyboard } from "./telegram";
 import { escapeHtml as e, HttpError } from "./util";
@@ -20,7 +21,7 @@ type Member = HeroRow & { group_muted: number };
 
 /** The Heroes we can reach, one per Telegram account. */
 function members(audience: Audience): Member[] {
-  return (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND (@a = '' OR area = @a) ORDER BY id").all({ a: audience }) as Member[])
+  return (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND (@a = '' OR area IN (SELECT value FROM json_each(@in))) ORDER BY id").all({ a: audience, in: JSON.stringify(groupAreas(audience)) }) as Member[])
     .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
 }
 
