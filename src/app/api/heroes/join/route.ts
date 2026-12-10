@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   try {
     const { otpId, code } = (await req.json()) as { otpId: string; code: string };
     const { phone, payload } = await verifyOtp<{ nickname: string; area: string; terms?: string } & Record<string, unknown>>(otpId, code, "hero", clientOf(req));
-    if (db().prepare("SELECT 1 FROM heroes WHERE phone = ? AND removed_at IS NOT NULL").get(phone)) throw new HttpError(403, "This number can’t join as a Hero. Please contact the IslandHero team.");
+    if (db().prepare("SELECT 1 FROM heroes WHERE phone = ? AND removed_at IS NOT NULL AND left_at IS NULL").get(phone)) throw new HttpError(403, "This number can’t join as a Hero. Please contact the IslandHero team.");
     const o = parseHeroOptions(payload); // codes sent before this version: in person only
     await startSession(phone); // a verified Hero is signed in on this device too
     const token = crypto.randomBytes(9).toString("base64url");

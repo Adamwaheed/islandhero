@@ -11,22 +11,22 @@ export type TeamMessage = { id: number; sender: "admin" | "hero"; body: string; 
 
 export type AdminHero = {
   id: number; nickname: string; area: string; phone: string; createdAt: number;
-  linked: boolean; paused: boolean; removed: boolean; helping: { id: number; code: string } | null; helped: number; unread: number; lastMessageAt: number | null;
+  linked: boolean; paused: boolean; removed: boolean; left: boolean; helping: { id: number; code: string } | null; helped: number; unread: number; lastMessageAt: number | null;
 };
 
 const SELECT = `
-SELECT h.id, h.nickname, h.area, h.phone, h.created_at AS createdAt, h.chat_id AS chatId, h.paused_at IS NOT NULL AS paused, h.removed_at IS NOT NULL AS removed,
+SELECT h.id, h.nickname, h.area, h.phone, h.created_at AS createdAt, h.chat_id AS chatId, h.paused_at IS NOT NULL AS paused, h.removed_at IS NOT NULL AS removed, h.left_at IS NOT NULL AS "left",
        (SELECT r.id || ':' || r.code FROM requests r WHERE r.hero_id = h.id AND r.status = 'accepted' ORDER BY r.accepted_at DESC LIMIT 1) AS helping,
        (SELECT COUNT(*) FROM requests r WHERE r.hero_id = h.id AND r.status = 'done') AS helped,
        (SELECT COUNT(*) FROM hero_messages m WHERE m.hero_id = h.id AND m.sender = 'hero' AND m.id > h.team_read_id) AS unread,
        (SELECT MAX(m.created_at) FROM hero_messages m WHERE m.hero_id = h.id) AS lastMessageAt
 FROM heroes h`;
-type Row = Omit<AdminHero, "linked" | "helping" | "paused" | "removed"> & { paused: number; removed: number } & { chatId: string | null; helping: string | null };
+type Row = Omit<AdminHero, "linked" | "helping" | "paused" | "removed" | "left"> & { paused: number; removed: number; left: number } & { chatId: string | null; helping: string | null };
 
 const reachable = (chatId: string | null) => !!chatId && (telegramIsSimulated() || isRealChat(chatId));
 const shape = ({ chatId, helping, ...h }: Row): AdminHero => {
   const [id, code] = helping?.split(":") ?? [];
-  return { ...h, paused: !!h.paused, removed: !!h.removed, linked: reachable(chatId), helping: id ? { id: Number(id), code } : null };
+  return { ...h, paused: !!h.paused, removed: !!h.removed, left: !!h.left, linked: reachable(chatId), helping: id ? { id: Number(id), code } : null };
 };
 
 /** Every Hero: unread replies first, then the most recent chats, then the newest to join. */

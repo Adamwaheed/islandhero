@@ -37,8 +37,24 @@ export function removeHero(id: number): void {
 export function restoreHero(id: number): void {
   const h = hero(id);
   db().transaction(() => {
-    db().prepare("UPDATE heroes SET removed_at = NULL WHERE phone = ?").run(h.phone);
+    db().prepare("UPDATE heroes SET removed_at = NULL, left_at = NULL WHERE phone = ?").run(h.phone);
     // give back their Telegram, unless that account has joined as someone else meanwhile
     db().prepare("UPDATE heroes SET chat_id = removed_chat_id, removed_chat_id = NULL WHERE phone = ? AND chat_id IS NULL AND removed_chat_id IS NOT NULL AND removed_chat_id NOT IN (SELECT chat_id FROM heroes WHERE chat_id IS NOT NULL)").run(h.phone);
   })();
+}
+
+/** Why a Hero can't leave right now, or null when they can. */
+export function leaveBlocker(id: number): string | null {
+  const h = hero(id);
+  const busy = db().prepare("SELECT r.code FROM requests r JOIN heroes x ON x.id = r.hero_id WHERE x.phone = ? AND r.status = 'accepted'").get(h.phone) as { code: string } | undefined;
+  return busy ? busy.code : null;
+}
+
+/**
+ * A Hero takes themselves out (/stop in the bot). Same as an admin removal (no alerts, no messages, off the map),
+ * except that left_at marks it as their own choice, so the number may join again later on the website.
+ */
+export function leaveHero(id: number): void {
+  const h = hero(id);
+  db().prepare("UPDATE heroes SET removed_at = ?, left_at = ?, removed_chat_id = COALESCE(chat_id, removed_chat_id), chat_id = NULL WHERE phone = ? AND removed_at IS NULL").run(now(), now(), h.phone);
 }

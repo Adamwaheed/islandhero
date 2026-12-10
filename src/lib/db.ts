@@ -56,6 +56,8 @@ export type HeroRow = {
   created_at: number;
   paused_at: number | null;
   removed_at: number | null;
+  /** set when the Hero took themselves out with /stop (removed_at is set too); they may join again */
+  left_at: number | null;
   /** 1 = will go out and help on their island */
   in_person: number;
   /** 1 = helps by phone, from anywhere (still alerted during a red alert) */
@@ -302,6 +304,7 @@ function migrate(conn: Database.Database) {
   if (!heroCols.includes("team_read_id")) conn.exec("ALTER TABLE heroes ADD COLUMN team_read_id INTEGER NOT NULL DEFAULT 0"); // last message an admin has read
   if (!heroCols.includes("paused_at")) conn.exec("ALTER TABLE heroes ADD COLUMN paused_at INTEGER"); // gets no alerts for now
   if (!heroCols.includes("removed_at")) conn.exec("ALTER TABLE heroes ADD COLUMN removed_at INTEGER"); // taken out by an admin, can't rejoin
+  if (!heroCols.includes("left_at")) conn.exec("ALTER TABLE heroes ADD COLUMN left_at INTEGER"); // took themselves out with /stop, may rejoin
   if (!heroCols.includes("removed_chat_id")) conn.exec("ALTER TABLE heroes ADD COLUMN removed_chat_id TEXT"); // their Telegram, to put them back
   // the Terms of Use version a Hero agreed to when joining, and when (see lib/terms.ts)
   if (!heroCols.includes("terms_version")) conn.exec("ALTER TABLE heroes ADD COLUMN terms_version TEXT");

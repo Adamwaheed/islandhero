@@ -60,7 +60,9 @@ export default function AdminHeroView({ id, areas }: { id: number; areas: AreaOp
       <div className="ad-req">
         <div className="ad-l">
           <h1>{h.nickname}</h1>
-          {h.removed && <p className="ad-gone" style={{ margin: 0 }}><b>Removed.</b> They are no longer a Hero and can’t rejoin with this number.</p>}
+          {h.removed && (h.left
+            ? <p className="ad-gone" style={{ margin: 0 }}><b>Left.</b> They took themselves out with /stop in the bot. They can join again on the website.</p>
+            : <p className="ad-gone" style={{ margin: 0 }}><b>Removed.</b> They are no longer a Hero and can’t rejoin with this number.</p>)}
           <section className="ad-box">
             <dl className="ad-dl">
               <dt>Island</dt><dd>{h.area}</dd>

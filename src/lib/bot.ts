@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { adminCommand, alertAdmins, toggleAlerts } from "./admin-telegram";
 import { activeAlert } from "./alert";
 import { alertAreas } from "./areas";
+import { leaveBlocker, leaveHero } from "./hero-manage";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
 import { sendSmsSafe as sendSms } from "./sms"; // never throws; not awaited, so a slow gateway doesn't hold up Telegram
 import { activeRequestFor, addMessage, chatLink, chatToken } from "./chat";
@@ -304,7 +305,15 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     if (m && m[1]) {
       const hero = db().prepare("SELECT * FROM heroes WHERE start_token = ?").get(m[1]) as HeroRow | undefined;
       if (!hero || hero.removed_at) {
-        await sendMessage(chatId, hero ? "You are no longer an IslandHero Hero. If you think this is a mistake, please contact the IslandHero team." : "This link is not valid any more. Please join again on the IslandHero website.");
+        const site = process.env.APP_URL || "the IslandHero website";
+        await sendMessage(
+          chatId,
+          hero?.left_at
+            ? `You left IslandHero, so this link no longer works. To be a Hero again, join on ${e(site)}/hero and scan the new code.`
+            : hero
+              ? "You are no longer an IslandHero Hero. If you think this is a mistake, please contact the IslandHero team."
+              : "This link is not valid any more. Please join again on the IslandHero website.",
+        );
         return;
       }
       const link = db().transaction(() => {
@@ -315,7 +324,8 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
       await sendMessage(
         chatId,
         `Welcome to IslandHero, <b>${e(hero.nickname)}</b>. You are now a Hero for ${e(hero.area)}.\n\n` +
-          `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.\n\n${helpWays(hero)}`,
+          `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.\n\n${helpWays(hero)}\n\n` +
+          `To stop being a Hero at any time, send /stop.`,
       );
       // Catch up on requests still waiting that this Hero should get now, the most urgent last, so it ends up at
       // the bottom of the chat where they look first
@@ -328,13 +338,27 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     }
     // Change how this Hero helps: /phone and /inperson switch each on or off; /status shows both
     const me = db().prepare("SELECT * FROM heroes WHERE chat_id = ?").get(chatId) as HeroRow | undefined;
+    // Leave IslandHero: /stop, /remove, /leave, /unsubscribe, or just the word STOP, REMOVE or LEAVE. Asks first.
+    if (me && /^(\/(stop|remove|leave|unsubscribe)(@\w+)?|stop|remove( me)?|leave|unsubscribe)$/i.test(text)) {
+      const busy = leaveBlocker(me.id);
+      if (busy) {
+        await sendMessage(chatId, `You are helping on <b>${e(busy)}</b> right now. Tap <b>Mark as done</b> on it first (or tell the team you can't continue), then send /stop again.`);
+        return;
+      }
+      await sendMessage(
+        chatId,
+        `<b>Stop being a Hero?</b>\n\nYou will get no more help requests, and your dot comes off the Heroes map. You can join again any time on the website.`,
+        [[{ text: "Yes, remove me", data: "leave:1" }, { text: "No, keep me", data: "leave:0" }]],
+      );
+      return;
+    }
     const cmd = /^\/(phone|inperson|status)\b/.exec(text)?.[1];
     if (me && cmd) {
       if (cmd !== "status") {
         const col = cmd === "phone" ? "by_phone" : "in_person";
         const next = { ...me, [col]: me[col] ? 0 : 1 };
         if (!next.by_phone && !next.in_person) {
-          await sendMessage(chatId, "You need at least one way to help. To stop all alerts, block or stop this bot.");
+          await sendMessage(chatId, "You need at least one way to help. To stop being a Hero, send /stop.");
           return;
         }
         db().prepare(`UPDATE heroes SET ${col} = ? WHERE id = ?`).run(next[col], me.id);
@@ -373,6 +397,27 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     const hero = db().prepare("SELECT * FROM heroes WHERE chat_id = ?").get(chatId) as HeroRow | undefined;
     let reply = "Please join as a Hero on the website first.";
     if (cq.data === "alerts:0" && String(cq.from.id) === chatId) reply = toggleAlerts(chatId);
+    if (hero && (cq.data === "leave:1" || cq.data === "leave:0") && String(cq.from.id) === chatId) {
+      const msgId = cq.message?.message_id;
+      if (cq.data === "leave:0") {
+        reply = "Great, you are still a Hero.";
+        if (msgId) await editMessage(chatId, msgId, "You are still a Hero. Thank you! 💙").catch(() => {});
+      } else {
+        const busy = leaveBlocker(hero.id);
+        if (busy) reply = `You are helping on ${busy}. Mark it as done first.`;
+        else {
+          leaveHero(hero.id);
+          const site = process.env.APP_URL || "the IslandHero website";
+          reply = "You are no longer a Hero.";
+          const bye = `Done. You are no longer an IslandHero Hero, and you won't get any more requests.\n\nThank you for helping your island. To join again, visit ${e(site)}/hero.`;
+          if (msgId) await editMessage(chatId, msgId, bye).catch(() => sendMessage(chatId, bye));
+          else await sendMessage(chatId, bye);
+          console.log(`[hero] ${hero.id} (${hero.nickname}) left with /stop`);
+        }
+      }
+      await answerCallback(cq.id, reply);
+      return reply;
+    }
     const [action, idStr] = cq.data.split(":");
     const id = Number(idStr);
     if (hero && Number.isInteger(id)) {
