@@ -1,6 +1,6 @@
 import { db, now } from "./db";
 
-export type Button = { text: string; data: string };
+export type Button = { text: string; data: string } | { text: string; url: string };
 export type Keyboard = Button[][];
 
 /** Without a bot token, every message goes to the built-in simulator at /dev/telegram instead. */
@@ -43,7 +43,7 @@ async function api<T>(method: string, body: Record<string, unknown>): Promise<T>
 
 const markup = (kb?: Keyboard) =>
   kb && kb.length
-    ? { inline_keyboard: kb.map((row) => row.map((b) => ({ text: b.text, callback_data: b.data }))) }
+    ? { inline_keyboard: kb.map((row) => row.map((b) => ("url" in b ? { text: b.text, url: b.url } : { text: b.text, callback_data: b.data }))) }
     : { inline_keyboard: [] };
 
 /** Send an HTML-formatted message; returns its message id. */

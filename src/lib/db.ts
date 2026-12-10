@@ -21,6 +21,11 @@ export type RequestRow = {
   accepted_at: number | null;
   done_at: number | null;
   chat_token: string | null;
+  admin_chat_at: number | null;
+  chat_sms_at: number | null;
+  relay_started_at: number | null;
+  relay_next_at: number | null;
+  removed_at: number | null;
 };
 
 export type HeroRow = {
@@ -116,11 +121,54 @@ CREATE INDEX IF NOT EXISTS requests_phone ON requests(phone, created_at);
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   request_id INTEGER NOT NULL REFERENCES requests(id),
-  sender TEXT NOT NULL,          -- requester | hero | system
+  sender TEXT NOT NULL,          -- requester | hero | admin | system
   body TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_request ON messages(request_id, id);
+-- the team's chat with a Hero: admins on the website, the Hero in Telegram
+CREATE TABLE IF NOT EXISTS hero_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  hero_id INTEGER NOT NULL REFERENCES heroes(id),
+  sender TEXT NOT NULL,          -- admin | hero
+  body TEXT NOT NULL,
+  tg_message_id INTEGER,         -- what the team sent, so we know when the Hero replies to it
+  admin_phone TEXT,              -- which admin wrote it
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS hero_messages_hero ON hero_messages(hero_id, id);
+-- group chat with Heroes (see groups.ts). audience: '' = everyone, otherwise an island
+CREATE TABLE IF NOT EXISTS group_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  audience TEXT NOT NULL,
+  sender TEXT NOT NULL,          -- admin | hero
+  hero_id INTEGER REFERENCES heroes(id),
+  admin_phone TEXT,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_posts_audience ON group_posts(audience, id);
+CREATE TABLE IF NOT EXISTS group_sends (
+  post_id INTEGER NOT NULL REFERENCES group_posts(id),
+  hero_id INTEGER NOT NULL REFERENCES heroes(id),
+  status TEXT NOT NULL,          -- wait | sent | failed
+  tg_message_id INTEGER,
+  PRIMARY KEY (post_id, hero_id)
+);
+CREATE INDEX IF NOT EXISTS group_sends_status ON group_sends(status);
+CREATE INDEX IF NOT EXISTS group_sends_reply ON group_sends(hero_id, tg_message_id);
+CREATE TABLE IF NOT EXISTS group_settings (
+  audience TEXT PRIMARY KEY,
+  share INTEGER NOT NULL DEFAULT 1,   -- do Heroes get each other's replies?
+  read_id INTEGER NOT NULL DEFAULT 0  -- last post an admin has read
+);
+-- admins added from the admin board; the owners in ADMIN_PHONES are not stored here
+CREATE TABLE IF NOT EXISTS admins (
+  phone TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  added_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sms_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   phone TEXT NOT NULL,
@@ -143,6 +191,22 @@ function migrate(conn: Database.Database) {
   const reqCols = (conn.prepare("PRAGMA table_info(requests)").all() as { name: string }[]).map((c) => c.name);
   if (!reqCols.includes("chat_token")) conn.exec("ALTER TABLE requests ADD COLUMN chat_token TEXT");
   if (!reqCols.includes("archived_at")) conn.exec("ALTER TABLE requests ADD COLUMN archived_at INTEGER"); // hidden from the admin board
+  if (!reqCols.includes("admin_chat_at")) conn.exec("ALTER TABLE requests ADD COLUMN admin_chat_at INTEGER"); // an admin started a chat
+  if (!reqCols.includes("chat_sms_at")) conn.exec("ALTER TABLE requests ADD COLUMN chat_sms_at INTEGER"); // when an admin last texted the chat link
+  const heroCols = (conn.prepare("PRAGMA table_info(heroes)").all() as { name: string }[]).map((c) => c.name);
+  if (!heroCols.includes("team_read_id")) conn.exec("ALTER TABLE heroes ADD COLUMN team_read_id INTEGER NOT NULL DEFAULT 0"); // last message an admin has read
+  if (!heroCols.includes("group_muted")) conn.exec("ALTER TABLE heroes ADD COLUMN group_muted INTEGER NOT NULL DEFAULT 0");
+  if (!reqCols.includes("removed_at")) conn.exec("ALTER TABLE requests ADD COLUMN removed_at INTEGER"); // taken off the public site by an admin
+  // asking Heroes one by one (see dispatch.ts)
+  if (!reqCols.includes("relay_started_at")) conn.exec("ALTER TABLE requests ADD COLUMN relay_started_at INTEGER");
+  if (!reqCols.includes("relay_next_at")) conn.exec("ALTER TABLE requests ADD COLUMN relay_next_at INTEGER");
+  const noteCols = (conn.prepare("PRAGMA table_info(notifications)").all() as { name: string }[]).map((c) => c.name);
+  if (!noteCols.includes("token")) conn.exec("ALTER TABLE notifications ADD COLUMN token TEXT"); // the Hero's "See details" link
+  if (!noteCols.includes("seen_at")) conn.exec("ALTER TABLE notifications ADD COLUMN seen_at INTEGER"); // first opened it
+  if (!noteCols.includes("active_at")) conn.exec("ALTER TABLE notifications ADD COLUMN active_at INTEGER"); // last had it open
+  if (!noteCols.includes("sent_at"))
+    conn.exec("ALTER TABLE notifications ADD COLUMN sent_at INTEGER; UPDATE notifications SET sent_at = (SELECT created_at FROM requests WHERE id = request_id);");
+  conn.exec("CREATE UNIQUE INDEX IF NOT EXISTS notifications_token ON notifications(token)");
   conn.exec("CREATE UNIQUE INDEX IF NOT EXISTS requests_chat_token ON requests(chat_token)");
   const areaCols = (conn.prepare("PRAGMA table_info(areas)").all() as { name: string }[]).map((c) => c.name);
   if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");

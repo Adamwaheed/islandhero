@@ -1,6 +1,9 @@
+import crypto from "node:crypto";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
 import { sendSmsSafe as sendSms } from "./sms";
 import { activeRequestFor, addMessage, chatLink, chatToken } from "./chat";
+import { groupOf, heroPost, toggleMute } from "./groups";
+import { heroToTeam, isFromTeam } from "./hero-chat";
 import { answerCallback, editMessage, isRealChat, sendMessage, telegramIsSimulated, type Keyboard } from "./telegram";
 import { escapeHtml as e, prettyPhone } from "./util";
 
@@ -13,11 +16,18 @@ function alertText(r: RequestRow) {
   return `<b>New help request ${r.code}</b>\n${e(r.category)} · ${e(r.area)} · ${time(r.created_at)}\n\n${e(r.text)}`;
 }
 
-const alertButtons = (r: RequestRow): Keyboard => [
+/** Telegram refuses link buttons that aren't public https, so a bot run from this Mac leaves it out. */
+function detailsLink(token: string): Keyboard {
+  const site = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  return telegramIsSimulated() || site.startsWith("https://") ? [[{ text: "See details", url: `${site}/h/${token}` }]] : [];
+}
+
+const alertButtons = (r: RequestRow, token: string): Keyboard => [
   [
     { text: "I can help", data: `acc:${r.id}` },
     { text: "Not possible", data: `dec:${r.id}` },
   ],
+  ...detailsLink(token),
 ];
 
 function assignedText(r: RequestRow) {
@@ -33,20 +43,34 @@ const heroLabel = (h: HeroRow) => `${h.nickname} from ${h.area}`;
 
 /* ------------------------------------------------------------------ broadcast */
 
+/** Alert one Hero, or alert them again: their earlier message is retired and the new one carries the buttons. */
+export async function sendAlert(r: RequestRow, h: HeroRow): Promise<void> {
+  const old = db().prepare("SELECT chat_id, message_id, token FROM notifications WHERE request_id = ? AND hero_id = ?").get(r.id, h.id) as
+    | { chat_id: string; message_id: number; token: string | null }
+    | undefined;
+  const token = old?.token ?? crypto.randomBytes(16).toString("base64url");
+  const id = await sendMessage(h.chat_id!, (old ? "<b>Still waiting for a Hero</b>\n\n" : "") + alertText(r), alertButtons(r, token));
+  db()
+    .prepare(
+      `INSERT INTO notifications (request_id, hero_id, chat_id, message_id, token, sent_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(request_id, hero_id) DO UPDATE SET chat_id = excluded.chat_id, message_id = excluded.message_id,
+         token = excluded.token, sent_at = excluded.sent_at, seen_at = NULL, active_at = NULL`,
+    )
+    .run(r.id, h.id, h.chat_id, id, token, now());
+  db().prepare("DELETE FROM declines WHERE request_id = ? AND hero_id = ?").run(r.id, h.id);
+  if (old) await editMessage(old.chat_id, old.message_id, `${alertText(r)}\n\nSent again below.`).catch(() => {});
+}
+
 /** Send a new request to the Heroes of that island or resort (only those who have linked Telegram). */
 export async function broadcastRequest(r: RequestRow): Promise<number> {
   const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND area = ?").all(r.area) as HeroRow[])
     // with a real bot, skip simulator / sample Heroes — Telegram can't reach them
     .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
-  const save = db().prepare(
-    "INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)",
-  );
   let sent = 0;
   await Promise.all(
     heroes.map(async (h) => {
       try {
-        const id = await sendMessage(h.chat_id!, alertText(r), alertButtons(r));
-        save.run(r.id, h.id, h.chat_id, id);
+        await sendAlert(r, h);
         sent++;
       } catch (err) {
         console.warn(`alert to hero ${h.id} failed`, err);
@@ -124,7 +148,7 @@ export async function completeRequest(heroId: number, requestId: number): Promis
 
 export type TgUpdate = {
   update_id?: number;
-  message?: { chat: { id: number | string }; text?: string; from?: { first_name?: string } };
+  message?: { chat: { id: number | string }; text?: string; from?: { first_name?: string }; reply_to_message?: { message_id: number } };
   callback_query?: { id: string; data?: string; from: { id: number | string }; message?: { message_id?: number; chat: { id: number | string } } };
 };
 
@@ -152,19 +176,26 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
       );
       // Catch up on requests from their island that are still waiting for someone
       const open = db().prepare("SELECT * FROM requests WHERE status = 'open' AND area = ? ORDER BY created_at DESC LIMIT 5").all(hero.area) as RequestRow[];
-      const save = db().prepare("INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)");
-      for (const r of open.reverse()) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
+      const linked = getHero(hero.id)!;
+      for (const r of open.reverse()) await sendAlert(r, linked);
       return;
     }
-    // a Hero typing while helping someone: the message goes to that person's chat page
+    // a Hero typing while helping someone: the message goes to that person's chat page, unless it is a reply to
+    // something the team wrote. Otherwise it goes to the team. A reply to a group message goes to that group.
     const sender = db().prepare("SELECT * FROM heroes WHERE chat_id = ?").get(chatId) as HeroRow | undefined;
     if (sender && !text.startsWith("/")) {
       const active = activeRequestFor(sender.id);
-      if (active) {
+      const replyTo = u.message.reply_to_message?.message_id;
+      const group = replyTo ? groupOf(sender.id, replyTo) : undefined;
+      if (group !== undefined) {
+        await heroPost(sender, group, text);
+        return;
+      }
+      if (active && !(replyTo && isFromTeam(sender.id, replyTo))) {
         addMessage(active.id, "hero", text.slice(0, 1000));
         return;
       }
-      await sendMessage(chatId, "You are not helping on a request right now. When you accept one, what you type here goes to the person you are helping.");
+      await heroToTeam(sender, text);
       return;
     }
     const site = process.env.APP_URL || "the IslandHero website";
@@ -181,6 +212,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     const id = Number(idStr);
     if (hero && Number.isInteger(id)) {
       if (action === "acc") reply = await acceptRequest(hero.id, id);
+      else if (action === "mute") reply = toggleMute(hero.id);
       else if (action === "dec") reply = await declineRequest(hero.id, id);
       else if (action === "done") {
         reply = await completeRequest(hero.id, id);
@@ -202,12 +234,13 @@ export type AdminStatus = "open" | "accepted" | "done" | "cancelled";
 export async function adminSetStatus(requestId: number, status: AdminStatus): Promise<RequestRow> {
   const r = getRequest(requestId);
   if (!r) throw new Error("not found");
+  if (r.removed_at) throw new Error("This request was removed. Restore it first.");
   if (r.status === status) return r;
   const hero = r.hero_id ? getHero(r.hero_id) : undefined;
   if (status === "accepted" && !hero) throw new Error("Only a request that a Hero accepted can be in progress. Reopen it instead.");
 
   if (status === "open") {
-    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL, archived_at = NULL WHERE id = ?").run(r.id);
+    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL, archived_at = NULL, relay_started_at = NULL, relay_next_at = NULL WHERE id = ?").run(r.id);
     db().prepare("DELETE FROM declines WHERE request_id = ?").run(r.id);
     addMessage(r.id, "system", "IslandHero reopened this request. We are finding another Hero.");
     if (hero?.chat_id) await sendMessage(hero.chat_id, `${e(r.code)} was reopened by IslandHero and is no longer assigned to you.`).catch(() => {});
@@ -227,4 +260,36 @@ export async function adminSetStatus(requestId: number, status: AdminStatus): Pr
   for (const n of notificationsFor(r.id)) await editMessage(n.chat_id, n.message_id, `${alertText(fresh)}\n\n<b>${tail}</b>`).catch(() => {});
   addMessage(r.id, "system", status === "done" ? "IslandHero marked this request as done." : "IslandHero closed this request.");
   return fresh;
+}
+
+/**
+ * Take a bad request off the public site. It is closed, and its words disappear from the alerts already in Heroes'
+ * Telegram. Admins can still see it, so it can be restored or (by an owner) deleted for good.
+ */
+export async function removeRequest(requestId: number): Promise<void> {
+  const r = getRequest(requestId);
+  if (!r || r.removed_at) return;
+  const live = r.status === "open" || r.status === "accepted";
+  db()
+    .prepare(`UPDATE requests SET removed_at = ?, relay_next_at = NULL${live ? ", status = 'cancelled', done_at = ?" : ""} WHERE id = ?`)
+    .run(...(live ? [now(), now(), r.id] : [now(), r.id]));
+  if (live) addMessage(r.id, "system", "IslandHero closed this request.");
+  const hero = r.status === "accepted" && r.hero_id ? getHero(r.hero_id) : undefined;
+  if (hero?.chat_id)
+    await sendMessage(hero.chat_id, `<b>${e(r.code)} was removed by the IslandHero team.</b> You don't need to help with it any more.`).catch((err) => console.warn("removal notice failed", err));
+  for (const n of notificationsFor(r.id)) await editMessage(n.chat_id, n.message_id, `<b>${e(r.code)}</b> was removed by the IslandHero team. No action needed.`).catch(() => {});
+}
+
+/** Back on the public site, as a closed request. */
+export function restoreRequest(requestId: number): void {
+  db().prepare("UPDATE requests SET removed_at = NULL WHERE id = ?").run(requestId);
+}
+
+/** Gone for good, with its chat. Only once it has been removed. */
+export function deleteRequest(requestId: number): boolean {
+  return db().transaction(() => {
+    if (!db().prepare("SELECT 1 FROM requests WHERE id = ? AND removed_at IS NOT NULL").get(requestId)) return false;
+    for (const t of ["messages", "notifications", "declines"]) db().prepare(`DELETE FROM ${t} WHERE request_id = ?`).run(requestId);
+    return db().prepare("DELETE FROM requests WHERE id = ?").run(requestId).changes > 0;
+  })();
 }

@@ -26,6 +26,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
   const banner = variant === "banner";
   const [data, setData] = useState(initial);
   const me = useRef<number | null>(null);
+  const pending = useRef(new Set<string>()); // places where someone is waiting: their clusters blink
   const box = useRef<HTMLDivElement>(null);
   const state = useRef<{ nodes: N[]; links: L[]; byId: Map<string, N>; sim?: d3.Simulation<N, L>; redraw?: () => void }>({
     nodes: [], links: [], byId: new Map(),
@@ -115,7 +116,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       }).call(drag);
       const nowMs = Date.now();
       nodeSel
-        .attr("class", (d) => [d.hub ? "hub" : "", d.waiting ? "waiting" : "", !d.hub && !d.linked ? "unlinked" : "", d.helping ? "helping" : "",
+        .attr("class", (d) => [d.hub ? "hub" : "", d.waiting ? "waiting" : "", !d.hub && !d.linked ? "unlinked" : "", pending.current.has(d.group) ? "pend" : "", d.helping ? "helping" : "",
           !d.helping && d.alertedAt && nowMs - d.alertedAt < 60000 ? "alert" : "", d.id === `h${me.current}` && !d.helping ? "me" : ""].join(" "));
       if (banner)
         // as in the sample: every node a small dot coloured by its group, with a white ring
@@ -123,6 +124,14 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       else
         nodeSel.select("circle").attr("r", (d) => (d.waiting ? 14 : d.hub ? 9 : 6)).attr("fill", (d) => (d.hub ? "#1b2430" : color(d.group)))
           .style("stroke", (d) => (d.hub ? color(d.group) : null));
+      // in a blinking cluster a coral pulse also hops from dot to dot, one after another
+      const size = d3.rollup(s.nodes, (v) => v.length, (d) => d.group), seen = new Map<string, number>();
+      nodeSel.each(function (d) {
+        const i = seen.get(d.group) ?? 0;
+        seen.set(d.group, i + 1);
+        d3.select(this).style("--hop-at", `${i * 0.5}s`).style("--hop-all", `${Math.max(3, size.get(d.group)! * 0.5)}s`)
+          .style("--dot", !banner && d.hub ? "#1b2430" : color(d.group)).style("--rim", banner ? "#fff" : d.hub ? color(d.group) : "#1b2430");
+      });
       nodeSel.select("title").text((d) => banner ? "" : (d.waiting ? `${d.label} · waiting for its first Hero` : d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
       labelSel = gT.selectAll<SVGTextElement, N>("text").data(banner ? [] : s.nodes.filter((d) => d.hub), (d) => d.id).join("text")
         .attr("text-anchor", "middle").attr("class", (d) => (d.waiting ? "wl" : null)).text((d) => d.label);
@@ -137,6 +146,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
     const tipName = tip.append("text").attr("class", "cn").attr("text-anchor", "middle");
     const tipSub = tip.append("text").attr("class", "cs").attr("text-anchor", "middle").attr("dy", 18);
     let near: N | null = null;
+    const heroes = (n: number, g: string) => (n === 1 ? "1 Hero" : `${n} Heroes`) + (pending.current.has(g) ? " · help needed now" : "");
     const centre = (g: string) => {
       const m = s.nodes.filter((n) => n.group === g);
       return [d3.mean(m, (n) => n.x!) ?? 0, d3.mean(m, (n) => n.y!) ?? 0, m] as const;
@@ -172,11 +182,11 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
         hov = g; z = Math.min(z, 0.15);
         const cnt = s.nodes.filter((m) => !m.hub && m.group === g).length;
         tipName.text(g);
-        tipSub.text(cnt === 1 ? "1 Hero" : `${cnt} Heroes`);
+        tipSub.text(heroes(cnt, g));
         ease(1);
       } else if (!g && hov) ease(0);
       if (g && n && !n.hub) tipSub.text(n.label);
-      else if (g && changedNear) { const cnt = s.nodes.filter((m) => !m.hub && m.group === g).length; tipSub.text(cnt === 1 ? "1 Hero" : `${cnt} Heroes`); }
+      else if (g && changedNear) { const cnt = s.nodes.filter((m) => !m.hub && m.group === g).length; tipSub.text(heroes(cnt, g)); }
       if (changedNear) render();
     };
     if (banner) {
@@ -207,6 +217,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
   // merge data into the graph
   useEffect(() => {
     const s = state.current;
+    pending.current = new Set(data.pending);
     for (const a of data.areas) {
       const had = s.byId.get(`a:${a}`);
       if (had) { had.waiting = false; continue; }
@@ -245,6 +256,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
           <span><b>{data.heroes.length}</b>heroes</span>
           <span><b>{data.areas.length}</b>{data.areas.length === 1 ? "location" : "locations"}</span>
           <span><b>{data.open}</b>open</span>
+          <span><b>{Math.max(1, data.online)}</b>here now</span>
         </div>
       </div>
       <div className="fig" ref={box} aria-label="Heroes grouped by location; drag a dot to move it">
@@ -252,6 +264,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       </div>
       <div className="leg">
         {data.areas.map((a, i) => <span key={a}><i style={{ background: PAL[i % PAL.length] }} />{a}</span>)}
+        {data.areas.some((a) => data.pending.includes(a)) && <span><i className="blink" />Blinking: someone there needs a Hero</span>}
         <span><i style={{ background: "#1b2430", boxShadow: "0 0 0 2px #ff5a6b" }} />Alerted in the last minute</span>
         <span><i style={{ background: "#fff", boxShadow: "0 0 0 2px #3cc6c2" }} />Helping now</span>
       </div>

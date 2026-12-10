@@ -10,7 +10,7 @@ const t = (ms: number | null) =>
 /** Sign in with phone + OTP, then see every request you made and its live status. */
 export default function MyRequests() {
   const [me, setMe] = useState<{ phone: string; pretty: string; admin?: boolean } | null | undefined>(undefined);
-  const [list, setList] = useState<(PublicRequest & { chatToken?: string | null })[] | null>(null);
+  const [list, setList] = useState<(PublicRequest & { chatToken?: string | null; teamChat?: boolean })[] | null>(null);
   const [phone, setPhone] = useState("");
   const [otpId, setOtpId] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>();
@@ -27,7 +27,7 @@ export default function MyRequests() {
   useEffect(() => {
     if (!me) return;
     const load = () =>
-      api<{ requests: (PublicRequest & { chatToken?: string | null })[] }>("/api/me/requests").then((d) => setList(d.requests)).catch(() => setMe(null));
+      api<{ requests: (PublicRequest & { chatToken?: string | null; teamChat?: boolean })[] }>("/api/me/requests").then((d) => setList(d.requests)).catch(() => setMe(null));
     load();
     const id = setInterval(load, 8000);
     return () => clearInterval(id);
@@ -115,7 +115,7 @@ export default function MyRequests() {
               <div className="m"><span>{r.area} · {ago(r.createdAt)}</span><span>Open →</span></div>
               {r.chatToken && (
                 <span className="btn teal chatbtn" onClick={(e) => { e.preventDefault(); location.href = `/c/${r.chatToken}`; }}>
-                  {r.status === "accepted" ? `Chat with ${r.hero?.split(" from ")[0] ?? "your Hero"}` : "See the chat"}
+                  {r.status === "accepted" ? `Chat with ${r.hero?.split(" from ")[0] ?? "your Hero"}` : r.status === "open" && r.teamChat ? "Chat with IslandHero" : "See the chat"}
                 </span>
               )}
             </a>

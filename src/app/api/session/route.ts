@@ -1,4 +1,4 @@
-import { adminPhones } from "@/lib/admin";
+import { isAdmin } from "@/lib/admin";
 import { verifyOtp } from "@/lib/otp";
 import { endSession, sessionPhone, startSession } from "@/lib/session";
 import { clientOf, jsonError, prettyPhone } from "@/lib/util";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Who is signed in on this device? */
 export async function GET() {
   const phone = await sessionPhone();
-  return Response.json({ phone, pretty: phone ? prettyPhone(phone) : null, admin: !!phone && adminPhones().has(phone) });
+  return Response.json({ phone, pretty: phone ? prettyPhone(phone) : null, admin: !!phone && isAdmin(phone) });
 }
 
 /** Sign in with a "login" code: {otpId, code} */

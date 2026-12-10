@@ -57,7 +57,7 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 
 | Path | What |
 | --- | --- |
-| `src/app/page.tsx` | Home: Ask for help first, then the Hero network, live requests, Join as Hero |
+| `src/app/(site)/page.tsx` | Home: Ask for help first, then the Hero network, live requests, Join as Hero |
 | `src/components/AskForm.tsx` | One-box request form, code step, live tracker |
 | `src/components/HeroNetwork.tsx` | D3 disjoint force-directed graph, one cluster per location, draggable |
 | `src/components/JoinHero.tsx` | Location → nickname → phone code → Telegram QR, waits for Start |
@@ -75,7 +75,31 @@ The feed, tracker and network never include phone numbers. A requester's number 
 
 ### Admin board
 
-`/admin` shows every request on a Jira-style board: Waiting, In progress, Done and Closed. Drag a card to another column to change its status (reopening alerts every Hero again; closing stops anyone accepting it), or switch to the list view. Click a card for the full details, both phone numbers and the live chat. Admins are the numbers in `ADMIN_PHONES` (comma separated); they sign in on **My requests** with the usual SMS code and get an **Admin board** button.
+`/admin` shows every request on a Jira-style board: Waiting, In progress, Done and Closed. Drag a card to another column to change its status (reopening alerts every Hero again; closing stops anyone accepting it). Click a card for the full details, both phone numbers and the live chat. **All requests** lists everything, archived ones included. The admin area has its own layout (`src/app/admin/layout.tsx`, `src/components/admin`); public pages live in `src/app/(site)`. The numbers in `ADMIN_PHONES` (comma separated) are the owners: they can add or remove other admins on its **Admins** page (no deploy needed), and can only be changed in `.env`. Admins sign in on **My requests** with the usual SMS code and get an **Admin board** button.
+
+### Admin chat
+
+On a request's page an admin can write to the person who asked, even before any Hero accepts. The first message texts them the private chat link (if the SMS fails, nothing is posted); **Text the link again** resends it, at most every 2 minutes. If a Hero is helping, they get the admin's messages in Telegram too. The board marks a card **New reply in chat** when the requester wrote last.
+
+### Who is on the website
+
+The top of the admin board shows everyone with the website open right now and which page they are on: signed-in people, Heroes and admins by name, everyone else as visitors. It is kept in memory only (`src/lib/presence.ts`) and never stored. The public home page shows just the number.
+
+### Heroes
+
+**Heroes** in the admin menu shows every Hero, as clusters by island (`src/components/admin/AdminHeroMap.tsx`) or as a list. Open one to chat: what an admin writes goes to their Telegram, and what they answer comes back (`src/lib/hero-chat.ts`). A Hero who isn't helping anyone just types to the bot. One who is helping must use Telegram's Reply on the team's message, because anything else they type goes to the person they are helping.
+
+### Group chat
+
+**Group chat** in the admin menu sends a Telegram message to all Heroes or to one island (`src/lib/groups.ts`). Heroes answer with Telegram's Reply on it; their answer shows up on that page and, unless an admin turns it off for that group, goes to the other Heroes too. Heroes can mute each other's messages with the button under them.
+
+### Asking Heroes again
+
+While a request is waiting, its admin page lists the Heroes on that island and then the rest of the atoll. **Send again** alerts one Hero; **Ask one by one** alerts the next Hero every 2 minutes until someone accepts (`src/lib/dispatch.ts`). Telegram has no read receipts for bots, so alerts carry a **See details** link (`/h/<token>`): the admin sees when a Hero opened it and whether they have it open now. On the Hero graph, clusters with someone waiting blink.
+
+### Removing a bad request
+
+**Remove** (in All requests, or on the request's page) takes a request off the public site, closes it and takes its text out of the alerts in Heroes' Telegram. Find it again under All requests → Removed: put it back, or (owners only) delete it for good.
 
 ### Live chat with the Hero
 

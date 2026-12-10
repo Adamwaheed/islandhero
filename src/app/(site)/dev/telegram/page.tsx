@@ -83,14 +83,14 @@ export default function Simulator() {
                 <button className="btn teal" onClick={() => post({ chat: chatFor(sel), start: sel.token })}>Press Start</button>
               )}
               {msgs.map((m) => {
-                const kb = m.buttons ? (JSON.parse(m.buttons) as { text: string; data: string }[][]) : [];
+                const kb = m.buttons ? (JSON.parse(m.buttons) as { text: string; data?: string; url?: string }[][]) : [];
                 return (
                   <div key={m.id} style={{ display: "grid", gap: 6 }}>
                     <div className="msg"><Html html={m.text} /><div className="small" style={{ textAlign: "right", color: "#8a8a8a" }}>{m.editedAt ? "edited " : ""}{tm(m.editedAt || m.at)}</div></div>
                     {kb.flat().length > 0 && (
                       <div className="kb">
                         {kb.flat().map((b) => (
-                          <button key={b.data} onClick={() => post({ chat: chatFor(sel!), data: b.data, messageId: m.id })}>{b.text}</button>
+                          b.url ? <a key={b.url} href={b.url} target="_blank" rel="noreferrer">{b.text}</a> : <button key={b.data} onClick={() => post({ chat: chatFor(sel!), data: b.data, messageId: m.id })}>{b.text}</button>
                         ))}
                       </div>
                     )}

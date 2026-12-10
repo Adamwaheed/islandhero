@@ -1,4 +1,6 @@
 import { adminRequests, finishedIds, requireAdmin, setArchived } from "@/lib/admin";
+import { groupsUnread } from "@/lib/groups";
+import { heroesUnread } from "@/lib/hero-chat";
 import { HttpError, jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
@@ -8,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await requireAdmin();
-    return Response.json({ requests: adminRequests() });
+    return Response.json({ requests: adminRequests(), heroesUnread: heroesUnread(), groupsUnread: groupsUnread() });
   } catch (e) {
     return jsonError(e);
   }
