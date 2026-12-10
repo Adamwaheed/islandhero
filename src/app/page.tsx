@@ -2,6 +2,7 @@ import AskForm from "@/components/AskForm";
 import Feed from "@/components/Feed";
 import HeroNetwork from "@/components/HeroNetwork";
 import JoinHero from "@/components/JoinHero";
+import ShareButtons from "@/components/ShareButtons";
 import { activeAlert } from "@/lib/alert";
 import { listAreaOptions } from "@/lib/db";
 import { getDict } from "@/lib/i18n/server";
@@ -66,6 +67,10 @@ export default async function Home() {
           </div>
           <JoinHero areas={areas} />
         </div>
+      </section>
+
+      <section className="band" id="share" aria-label={t.share.h}>
+        <div className="wrap"><div className="card pane share-card"><ShareButtons /></div></div>
       </section>
 
       <section className="band alt" id="how">

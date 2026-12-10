@@ -247,6 +247,12 @@ export const en = {
     inPerson: "In person", byPhone: "By phone", noHeroes: "No Heroes on your places yet.",
   },
   councilBox: { h: "Your island council", focal: "Focal point", taskforce: "Taskforce" } as { h: string; focal: string; taskforce: string },
+  share: {
+    h: "Invite your neighbours",
+    p: "The more Heroes on your island, the faster help arrives. Share this with friends, family and neighbours.",
+    heroMsg: "A cyclone is coming. Be a Hero for your island: get help requests on Telegram and help when you can. Join in a minute:",
+    native: "Share…", copy: "Copy link", copied: "Link copied", label: "Share on",
+  },
   about: {
     metaTitle: "About — IslandHero",
     h: "About IslandHero",

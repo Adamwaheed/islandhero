@@ -6,6 +6,7 @@ import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
 import { useT } from "./Lang";
 import OtpInput from "./OtpInput";
+import ShareButtons from "./ShareButtons";
 
 type Joined = { token: string; link: string; qrSvg: string; simulated: boolean; nickname: string; area: string; byPhone?: boolean };
 
@@ -152,6 +153,7 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
           <h3 style={{ fontSize: 22 }}>{t.join.welcome(joined.nickname)}</h3>
           <p className="muted">{t.join.welcomeP(joined.area)}</p>
           {joined.byPhone && <p className="small">📞 {t.join.welcomePhone}</p>}
+          <ShareButtons compact />
           <div className="row">
             <a className="btn ghost" href="#network">{t.join.seeNet}</a>
             <button className="btn ghost" onClick={() => { setStep(1); setJoined(null); setNickname(""); setPhone(""); setInPerson(true); setByPhone(false); setRole(""); setLangs([]); }}>{t.join.another}</button>

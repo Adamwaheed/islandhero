@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import HeroNetwork from "@/components/HeroNetwork";
 import JoinHero from "@/components/JoinHero";
+import ShareButtons from "@/components/ShareButtons";
 import { listAreaOptions } from "@/lib/db";
 import { getDict } from "@/lib/i18n/server";
 import { heroStats, networkData } from "@/lib/queries";
@@ -120,6 +121,11 @@ export default async function HeroPage() {
           </div>
           <JoinHero areas={areas} />
         </div>
+      </section>
+
+      {/* Invite others */}
+      <section className="band" id="share" aria-label={T.share.h}>
+        <div className="wrap"><div className="card pane share-card"><ShareButtons /></div></div>
       </section>
 
       {/* 7. Questions */}
