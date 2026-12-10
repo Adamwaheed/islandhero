@@ -35,6 +35,7 @@ export default function AdminBoard({ initial, me }: { initial: AdminRequest[]; m
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<Status | null>(null);
   const [toast, setToast] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [, tick] = useState(0);
 
   const load = useCallback(() => call<{ requests: AdminRequest[] }>("/api/admin/requests").then((d) => setRows(d.requests)).catch(() => {}), []);
@@ -73,14 +74,31 @@ export default function AdminBoard({ initial, me }: { initial: AdminRequest[]; m
     }
   };
 
+  const archive = async (body: { ids?: number[]; archived?: boolean; clear?: Status }, msg: (n: number) => string) => {
+    try {
+      const d = await call<{ changed: number; requests: AdminRequest[] }>("/api/admin/requests", { method: "POST", body: JSON.stringify(body) });
+      setRows(d.requests);
+      if (sel != null && body.archived !== false && body.ids?.includes(sel)) setSel(null);
+      say(msg(d.changed));
+    } catch (e) {
+      say((e as Error).message);
+    }
+  };
+  const clearColumn = (k: Status) => {
+    const n = rows.filter((r) => r.status === k && !r.archivedAt).length;
+    if (n && confirm(`Remove all ${n} ${k === "done" ? "done" : "closed"} request${n === 1 ? "" : "s"} from the board? They are kept under Show archived.`))
+      archive({ clear: k }, (c) => `${c} request${c === 1 ? "" : "s"} removed from the board`);
+  };
+
   const areas = useMemo(() => [...new Set(rows.map((r) => r.area))].sort(), [rows]);
   const cats = useMemo(() => [...new Set(rows.map((r) => r.category))].sort(), [rows]);
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
     return rows.filter((r) =>
-      (!area || r.area === area) && (!cat || r.category === cat) &&
+      (showArchived || !r.archivedAt) && (!area || r.area === area) && (!cat || r.category === cat) &&
       (!s || [r.code, r.text, r.area, r.hero ?? "", r.phone].some((v) => v.toLowerCase().includes(s))));
-  }, [rows, q, area, cat]);
+  }, [rows, q, area, cat, showArchived]);
+  const archivedCount = rows.filter((r) => r.archivedAt).length;
   const by = (k: Status) => shown.filter((r) => r.status === k);
   const today = rows.filter((r) => Date.now() - r.createdAt < 86400000).length;
 
@@ -95,6 +113,7 @@ export default function AdminBoard({ initial, me }: { initial: AdminRequest[]; m
           <input className="adm-q" placeholder="Search code, need, island, Hero, phone…" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={area} onChange={(e) => setArea(e.target.value)}><option value="">All islands</option>{areas.map((a) => <option key={a}>{a}</option>)}</select>
           <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All types</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
+          <label className="arch-t"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived{archivedCount ? ` (${archivedCount})` : ""}</label>
           <div className="seg2">
             <button className={view === "board" ? "on" : ""} onClick={() => setView("board")}>Board</button>
             <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
@@ -109,14 +128,25 @@ export default function AdminBoard({ initial, me }: { initial: AdminRequest[]; m
               onDragOver={(e) => { e.preventDefault(); setOver(c.key); }}
               onDragLeave={() => setOver((o) => (o === c.key ? null : o))}
               onDrop={(e) => { e.preventDefault(); setOver(null); if (drag != null) move(drag, c.key); setDrag(null); }}>
-              <header><b>{c.title}</b><span className="n">{by(c.key).length}</span><span className="h">{c.hint}</span></header>
+              <header>
+                <b>{c.title}</b><span className="n">{by(c.key).length}</span>
+                {(c.key === "done" || c.key === "cancelled") && by(c.key).some((r) => !r.archivedAt)
+                  ? <button className="clr" onClick={() => clearColumn(c.key)} title="Remove these from the board">Clear column</button>
+                  : <span className="h">{c.hint}</span>}
+              </header>
               <div className="cards2">
                 {by(c.key).map((r) => (
-                  <article key={r.id} className={`tk ${drag === r.id ? "drag" : ""} ${sel === r.id ? "sel" : ""}`} draggable
+                  <article key={r.id} className={`tk ${drag === r.id ? "drag" : ""} ${sel === r.id ? "sel" : ""} ${r.archivedAt ? "arch" : ""}`} draggable
                     onDragStart={(e) => { setDrag(r.id); e.dataTransfer.setData("text/plain", String(r.id)); }}
                     onDragEnd={() => { setDrag(null); setOver(null); }}
                     onClick={() => setSel(r.id)}>
-                    <div className="tk-h"><span className="code">{r.code}</span><span className={`chip k-${r.category.toLowerCase().replace(/\W+/g, "")}`}>{r.category}</span></div>
+                    <div className="tk-h">
+                      <span className="code">{r.code}</span><span className={`chip k-${r.category.toLowerCase().replace(/\W+/g, "")}`}>{r.category}</span>
+                      {r.archivedAt ? <span className="chip">Archived</span> : (r.status === "done" || r.status === "cancelled") && (
+                        <button className="tk-x" title="Remove from board" aria-label={`Remove ${r.code} from board`}
+                          onClick={(e) => { e.stopPropagation(); archive({ ids: [r.id], archived: true }, () => `${r.code} removed from the board`); }}>✕</button>
+                      )}
+                    </div>
                     <p>{r.text}</p>
                     <div className="tk-f">
                       <span>{r.area}</span>
@@ -186,6 +216,11 @@ export default function AdminBoard({ initial, me }: { initial: AdminRequest[]; m
                         <span className="at">{new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                       </div>)}
                 </div>
+                {(detail.request.status === "done" || detail.request.status === "cancelled") && (
+                  detail.request.archivedAt
+                    ? <button className="btn ghost block" onClick={() => archive({ ids: [detail.request.id], archived: false }, () => `${detail.request.code} is back on the board`)}>Put back on the board</button>
+                    : <button className="btn block" onClick={() => archive({ ids: [detail.request.id], archived: true }, () => `${detail.request.code} removed from the board`)}>Remove from board</button>
+                )}
                 <a className="btn ghost block" href={`/r/${detail.request.code}`} target="_blank" rel="noreferrer">Open public tracker</a>
               </>
             )}

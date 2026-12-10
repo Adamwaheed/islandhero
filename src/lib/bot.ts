@@ -207,7 +207,7 @@ export async function adminSetStatus(requestId: number, status: AdminStatus): Pr
   if (status === "accepted" && !hero) throw new Error("Only a request that a Hero accepted can be in progress. Reopen it instead.");
 
   if (status === "open") {
-    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL WHERE id = ?").run(r.id);
+    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL, archived_at = NULL WHERE id = ?").run(r.id);
     db().prepare("DELETE FROM declines WHERE request_id = ?").run(r.id);
     addMessage(r.id, "system", "IslandHero reopened this request. We are finding another Hero.");
     if (hero?.chat_id) await sendMessage(hero.chat_id, `${e(r.code)} was reopened by IslandHero and is no longer assigned to you.`).catch(() => {});
@@ -217,7 +217,7 @@ export async function adminSetStatus(requestId: number, status: AdminStatus): Pr
     return fresh;
   }
   if (status === "accepted") {
-    db().prepare("UPDATE requests SET status = 'accepted', done_at = NULL WHERE id = ?").run(r.id);
+    db().prepare("UPDATE requests SET status = 'accepted', done_at = NULL, archived_at = NULL WHERE id = ?").run(r.id);
     addMessage(r.id, "system", "IslandHero moved this request back to in progress.");
     return getRequest(r.id)!;
   }

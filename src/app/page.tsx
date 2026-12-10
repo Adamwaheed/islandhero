@@ -1,6 +1,7 @@
 import AskForm from "@/components/AskForm";
 import Feed from "@/components/Feed";
 import HeroNetwork from "@/components/HeroNetwork";
+import HomeChoice from "@/components/HomeChoice";
 import JoinHero from "@/components/JoinHero";
 import { listAreaOptions } from "@/lib/db";
 import { listPublicRequests, networkData } from "@/lib/queries";
@@ -14,9 +15,14 @@ export default function Home() {
       {/* 1. Ask for help — always the first thing on the screen */}
       <section className="band askb" id="ask">
         <div className="askw">
-          <h1>Need help? Tell us.</h1>
-          <p className="muted">Write what you need. Verified Heroes near you get it in seconds, and one of them will call you.</p>
-          <AskForm areas={areas} />
+          <h1>Help is one neighbour away.</h1>
+          <p className="muted">Ask for help, or join the Heroes who answer. It takes a minute either way.</p>
+          <HomeChoice />
+          <div id="ask-form" className="askf">
+            <h2>Need help? Tell us.</h2>
+            <p className="muted">Write what you need. Verified Heroes on your island get it in seconds, and one of them will call you.</p>
+            <AskForm areas={areas} />
+          </div>
           <p className="sos">
             Life in danger? Call emergency services first: <b>102 ambulance</b> · <b>118 fire</b> · <b>119 police</b> · <b>191 coast guard</b>
           </p>

@@ -142,6 +142,7 @@ function migrate(conn: Database.Database) {
   conn.exec("CREATE INDEX IF NOT EXISTS otps_ip ON otps(ip, created_at); CREATE INDEX IF NOT EXISTS otps_net ON otps(net, created_at);");
   const reqCols = (conn.prepare("PRAGMA table_info(requests)").all() as { name: string }[]).map((c) => c.name);
   if (!reqCols.includes("chat_token")) conn.exec("ALTER TABLE requests ADD COLUMN chat_token TEXT");
+  if (!reqCols.includes("archived_at")) conn.exec("ALTER TABLE requests ADD COLUMN archived_at INTEGER"); // hidden from the admin board
   conn.exec("CREATE UNIQUE INDEX IF NOT EXISTS requests_chat_token ON requests(chat_token)");
   const areaCols = (conn.prepare("PRAGMA table_info(areas)").all() as { name: string }[]).map((c) => c.name);
   if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");
