@@ -27,6 +27,8 @@ export type RequestRow = {
   relay_started_at: number | null;
   relay_next_at: number | null;
   removed_at: number | null;
+  outcome: string | null;
+  outcome_note: string | null;
 };
 
 export type HeroRow = {
@@ -213,6 +215,9 @@ function migrate(conn: Database.Database) {
   const heroCols = (conn.prepare("PRAGMA table_info(heroes)").all() as { name: string }[]).map((c) => c.name);
   if (!heroCols.includes("team_read_id")) conn.exec("ALTER TABLE heroes ADD COLUMN team_read_id INTEGER NOT NULL DEFAULT 0"); // last message an admin has read
   if (!heroCols.includes("group_muted")) conn.exec("ALTER TABLE heroes ADD COLUMN group_muted INTEGER NOT NULL DEFAULT 0");
+  // how it was resolved, for the public (see outcomes.ts)
+  if (!reqCols.includes("outcome")) conn.exec("ALTER TABLE requests ADD COLUMN outcome TEXT");
+  if (!reqCols.includes("outcome_note")) conn.exec("ALTER TABLE requests ADD COLUMN outcome_note TEXT");
   if (!reqCols.includes("removed_at")) conn.exec("ALTER TABLE requests ADD COLUMN removed_at INTEGER"); // taken off the public site by an admin
   // asking Heroes one by one (see dispatch.ts)
   if (!reqCols.includes("relay_started_at")) conn.exec("ALTER TABLE requests ADD COLUMN relay_started_at INTEGER");

@@ -39,7 +39,8 @@ a { color: inherit; }
 .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .p-open { background: var(--brand-s); color: var(--brand-h); }
 .p-accepted { background: var(--lagoon-s); color: var(--lagoon); }
-.p-done { background: var(--alt); color: var(--ok); }
+.p-done { background: light-dark(#e3f3e9, #12301f); color: light-dark(#1b6b3c, #4cc37f); }
+.p-cancelled { background: light-dark(#eee, #2a2a2a); color: light-dark(#555, #bbb); }
 .err { color: var(--brand-h); font-size: 15px; font-weight: 600; min-height: 22px; margin: 4px 0 8px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -141,6 +142,14 @@ header.top nav a.cta { background: var(--brand); color: var(--on-brand); }
 .rq:hover { box-shadow: var(--sh); }
 .rq .t { font-weight: 600; font-size: 17px; line-height: 1.35; }
 .rq .m { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+/* how a finished request ended */
+.resolved { margin-top: 56px; scroll-margin-top: 90px; }
+.resolved > p { margin: 6px 0 24px; }
+.resv { padding: 12px 14px; border-radius: 12px; background: var(--alt); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.resv.done { background: light-dark(#e3f3e9, #12301f); }
+.resv .l { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
+.resv b { font-weight: 700; }
+.resv p { margin: 4px 0 0; }
 .cat { font-size: 13px; font-weight: 700; color: var(--muted); }
 
 /* join */

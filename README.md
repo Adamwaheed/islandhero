@@ -103,6 +103,10 @@ MessageOwl is sometimes very slow, so `src/lib/slow-http.ts` opens several conne
 
 While a request is waiting, its admin page lists the Heroes on that island and then the rest of the atoll. **Send again** alerts one Hero; **Ask one by one** alerts the next Hero every 2 minutes until someone accepts (`src/lib/dispatch.ts`). Telegram has no read receipts for bots, so alerts carry a **See details** link (`/h/<token>`): the admin sees when a Hero opened it and whether they have it open now. On the Hero graph, clusters with someone waiting blink.
 
+### How it was resolved
+
+Marking a request Done or Closed asks the admin what happened (`src/lib/outcomes.ts`), with an optional note. Everyone sees the answer on the home page under **How requests were resolved** and on the request's own page. A Hero marking it done in Telegram counts as "A Hero helped".
+
 ### Removing a bad request
 
 **Remove** (in All requests, or on the request's page) takes a request off the public site, closes it and takes its text out of the alerts in Heroes' Telegram. Find it again under All requests → Removed: put it back, or (owners only) delete it for good.

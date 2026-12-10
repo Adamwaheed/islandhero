@@ -2,7 +2,7 @@ import { broadcastRequest } from "@/lib/bot";
 import { categorize } from "@/lib/classify";
 import { db, getRequest, listAreas, now } from "@/lib/db";
 import { verifyOtp } from "@/lib/otp";
-import { listPublicRequests } from "@/lib/queries";
+import { publicFeed } from "@/lib/queries";
 import { sessionPhone, startSession } from "@/lib/session";
 import { clientOf, HttpError, jsonError } from "@/lib/util";
 
@@ -13,7 +13,7 @@ const MAX_PER_HOUR = 5;
 
 /** Public feed — phone numbers are never included. */
 export async function GET() {
-  return Response.json({ requests: listPublicRequests(30) });
+  return Response.json(publicFeed());
 }
 
 /**

@@ -14,17 +14,30 @@ export type PublicRequest = {
   acceptedAt: number | null;
   doneAt: number | null;
   alerted: number;
+  outcome: string | null;
+  outcomeNote: string | null;
 };
+
+export type PublicFeed = { requests: PublicRequest[]; resolved: PublicRequest[]; helped: number; closed: number };
 
 const SELECT = `
 SELECT r.code, r.text, r.category, r.category_by AS categoryBy, r.area, r.status,
        CASE WHEN h.id IS NULL THEN NULL ELSE h.nickname || ' from ' || h.area END AS hero,
-       r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt,
+       r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt, r.outcome, r.outcome_note AS outcomeNote,
        (SELECT COUNT(*) FROM notifications n WHERE n.request_id = r.id) AS alerted
 FROM requests r LEFT JOIN heroes h ON h.id = r.hero_id`;
 
-export function listPublicRequests(limit = 30): PublicRequest[] {
-  return db().prepare(`${SELECT} WHERE r.code IS NOT NULL AND r.removed_at IS NULL ORDER BY r.created_at DESC LIMIT ?`).all(limit) as PublicRequest[];
+/** What everyone sees: who needs help now, and how the finished requests were resolved. */
+export function publicFeed(): PublicFeed {
+  const pick = (where: string, order: string) =>
+    db().prepare(`${SELECT} WHERE r.code IS NOT NULL AND r.removed_at IS NULL AND ${where} ORDER BY ${order} DESC LIMIT 30`).all() as PublicRequest[];
+  const count = (status: string) => (db().prepare("SELECT COUNT(*) AS n FROM requests WHERE code IS NOT NULL AND removed_at IS NULL AND status = ?").get(status) as { n: number }).n;
+  return {
+    requests: pick("r.status IN ('open', 'accepted')", "r.created_at"),
+    resolved: pick("r.status IN ('done', 'cancelled')", "COALESCE(r.done_at, r.created_at)"),
+    helped: count("done"),
+    closed: count("cancelled"),
+  };
 }
 
 /** All requests made from one phone (for the signed-in "My requests" page). */

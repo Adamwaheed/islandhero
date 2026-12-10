@@ -22,5 +22,5 @@ export const statusLabel: Record<string, string> = {
   open: "Waiting for a Hero",
   accepted: "Hero on the way",
   done: "Completed",
-  cancelled: "Cancelled",
+  cancelled: "Closed",
 };

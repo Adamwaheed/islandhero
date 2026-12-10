@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminRequest } from "@/lib/admin";
 import type { HeroAlertInfo } from "@/lib/dispatch";
 import { ago } from "@/lib/client";
+import { outcomeText } from "@/lib/outcomes";
 import { useAdmin } from "./AdminShell";
 import AdminHeroes from "./AdminHeroes";
 import { call, clock, pretty, STATUSES, when, type Status } from "./shared";
@@ -86,10 +87,17 @@ export default function AdminRequestView({ id }: { id: number }) {
           )}
           <div className="ad-st" role="group" aria-label="Status">
             {STATUSES.map((s) => (
-              <button key={s.key} className={`s-${s.key}`} aria-pressed={r.status === s.key} onClick={() => setStatus(s.key)}
+              <button key={s.key} className={`s-${s.key}`} aria-pressed={r.status === s.key} onClick={() => { if (r.status !== s.key) setStatus(s.key); }}
                 disabled={!!r.removedAt || (s.key === "accepted" && !r.heroId)} title={s.key === "accepted" && !r.heroId ? "A Hero has to accept it first" : undefined}>{s.title}</button>
             ))}
           </div>
+          {finished && !r.removedAt && (
+            <section className="ad-box">
+              <h2>What the public sees</h2>
+              <div><strong>{outcomeText(r)}</strong>{r.outcomeNote && <span>{r.outcomeNote}</span>}</div>
+              <button className="ad-link" onClick={() => setStatus(r.status as Status)}>{r.outcome ? "Change" : "Say how it was resolved"}</button>
+            </section>
+          )}
           <div className="ad-two">
             <section className="ad-box">
               <h2>Asked for help</h2>

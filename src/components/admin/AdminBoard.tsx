@@ -51,7 +51,7 @@ export default function AdminBoard() {
             <section key={s.key} aria-label={s.title} className={`ad-col c-${s.key} ${over === s.key ? "over" : ""} ${tab === s.key ? "tab" : ""}`}
               onDragOver={(e) => { e.preventDefault(); setOver(s.key); }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === s.key ? null : o)); }}
-              onDrop={(e) => { e.preventDefault(); setOver(null); if (drag != null) move(drag, s.key); setDrag(null); }}>
+              onDrop={(e) => { e.preventDefault(); setOver(null); if (drag != null && rows.find((r) => r.id === drag)?.status !== s.key) move(drag, s.key); setDrag(null); }}>
               <header>
                 <h2>{s.title}</h2><b>{list.length}</b>
                 {finished && list.length > 0 && <button onClick={() => clear(s.key)}>Clear</button>}

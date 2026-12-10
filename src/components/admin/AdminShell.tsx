@@ -5,6 +5,7 @@ import Presence from "@/components/Presence";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminRequest } from "@/lib/admin";
+import AdminOutcome, { type OutcomeAnswer } from "./AdminOutcome";
 import { call, LABEL, type Status } from "./shared";
 
 type ArchiveBody = { ids?: number[]; archived?: boolean; clear?: Status };
@@ -12,7 +13,7 @@ type Admin = {
   rows: AdminRequest[];
   owner: boolean;
   say: (m: string) => void;
-  /** Change a request's status. Resolves true once the server has agreed. */
+  /** Change a request's status; finishing one asks how it was resolved. Same status again: change that answer. */
   move: (id: number, status: Status) => Promise<boolean>;
   /** Take a request off the public site, put it back, or delete it for good. Resolves true once done. */
   remove: (r: AdminRequest, action: "remove" | "restore" | "delete") => Promise<boolean>;
@@ -36,6 +37,7 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
   const [posts, setPosts] = useState(groupUnread); // unread in group chats
   const [toast, setToast] = useState("");
   const [, tick] = useState(0);
+  const [asking, setAsking] = useState<{ request: AdminRequest; status: "done" | "cancelled"; answer: (a: OutcomeAnswer | null) => void } | null>(null);
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
@@ -52,14 +54,20 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
 
   const move = useCallback(async (id: number, status: Status) => {
     const before = rowsRef.current.find((r) => r.id === id);
-    if (!before || before.status === status) return false;
+    const finishing = status === "done" || status === "cancelled";
+    if (!before || (before.status === status && !finishing)) return false;
     if (status === "open" && before.heroId && !confirm(`Reopen ${before.code}? ${before.hero} is unassigned and the Heroes on ${before.area} are alerted again.`)) return false;
-    if (status === "cancelled" && !confirm(`Close ${before.code}? Heroes can no longer accept it.`)) return false;
+    let end: OutcomeAnswer | null = null;
+    if (finishing) {
+      end = await new Promise<OutcomeAnswer | null>((answer) => setAsking({ request: before, status, answer }));
+      setAsking(null);
+      if (!end) return false;
+    }
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status } : r)));
     try {
-      const d = await call<{ request: AdminRequest }>(`/api/admin/requests/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      const d = await call<{ request: AdminRequest }>(`/api/admin/requests/${id}`, { method: "PATCH", body: JSON.stringify({ status, ...end }) });
       setRows((rs) => rs.map((r) => (r.id === id ? d.request : r)));
-      setToast(`${d.request.code} moved to ${LABEL[status]}`);
+      setToast(before.status === status ? "Saved" : `${d.request.code} moved to ${LABEL[status]}`);
       return true;
     } catch (e) {
       setRows((rs) => rs.map((r) => (r.id === id ? before : r)));
@@ -153,6 +161,7 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
         </aside>
         <main className="ad-main">{children}</main>
       </div>
+      {asking && <AdminOutcome request={asking.request} status={asking.status} onAnswer={asking.answer} />}
       {toast && <div className="toast2" role="status">{toast}</div>}
     </Ctx.Provider>
   );

@@ -1,5 +1,6 @@
 import { db, now } from "./db";
 import { sessionPhone } from "./session";
+import { NOTE_MAX, type Outcome, outcomesFor } from "./outcomes";
 import { HttpError, normalizePhone } from "./util";
 
 /**
@@ -74,7 +75,7 @@ export type AdminRequest = {
   heroId: number | null; hero: string | null; heroArea: string | null; heroPhone: string | null;
   createdAt: number; acceptedAt: number | null; doneAt: number | null; archivedAt: number | null;
   alerted: number; declined: number; messages: number; lastMessageAt: number | null;
-  removedAt: number | null; relayStartedAt: number | null; relayNextAt: number | null; viewing: number;
+  removedAt: number | null; outcome: string | null; outcomeNote: string | null; relayStartedAt: number | null; relayNextAt: number | null; viewing: number;
   adminChatAt: number | null; chatSmsAt: number | null; lastSender: string | null;
 };
 
@@ -82,7 +83,7 @@ const SELECT = `
 SELECT r.id, r.code, r.text, r.category, r.area, r.phone, r.status,
        h.id AS heroId, h.nickname AS hero, h.area AS heroArea, h.phone AS heroPhone,
        r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt, r.archived_at AS archivedAt,
-       r.removed_at AS removedAt, r.relay_started_at AS relayStartedAt, r.relay_next_at AS relayNextAt,
+       r.removed_at AS removedAt, r.outcome, r.outcome_note AS outcomeNote, r.relay_started_at AS relayStartedAt, r.relay_next_at AS relayNextAt,
        (SELECT COUNT(*) FROM notifications n WHERE n.request_id = r.id AND n.active_at > (CAST(strftime('%s', 'now') AS INTEGER) - 25) * 1000) AS viewing,
        r.admin_chat_at AS adminChatAt, r.chat_sms_at AS chatSmsAt,
        (SELECT sender FROM messages m WHERE m.request_id = r.id AND m.sender != 'system' ORDER BY m.id DESC LIMIT 1) AS lastSender,
@@ -114,3 +115,16 @@ export function setArchived(ids: number[], archived: boolean): number {
 
 export const finishedIds = (status: "done" | "cancelled") =>
   (db().prepare("SELECT id FROM requests WHERE status = ? AND archived_at IS NULL").all(status) as { id: number }[]).map((r) => r.id);
+
+/** What the public will read about how a request ended. Throws if it can't be published. */
+export function checkOutcome(r: AdminRequest, status: string, outcome: unknown, noteInput: unknown): { outcome: Outcome; note: string | null } {
+  if (!outcomesFor(status, !!r.heroId).includes(outcome as Outcome)) throw new HttpError(400, "Choose how it was resolved.");
+  const note = String(noteInput ?? "").trim();
+  if (note.length > NOTE_MAX) throw new HttpError(400, `Please keep it under ${NOTE_MAX} characters.`);
+  if (/(?<!\d)(?:\+?960[\s-]?)?[3679]\d{2}[\s-]?\d{4}(?!\d)/.test(note)) throw new HttpError(400, "That looks like a phone number. Everyone can see this, so please take it out.");
+  return { outcome: outcome as Outcome, note: note || null };
+}
+
+export function saveOutcome(id: number, o: { outcome: Outcome; note: string | null }): void {
+  db().prepare("UPDATE requests SET outcome = ?, outcome_note = ? WHERE id = ? AND status IN ('done', 'cancelled')").run(o.outcome, o.note, id);
+}

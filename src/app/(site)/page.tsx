@@ -4,7 +4,7 @@ import HeroNetwork from "@/components/HeroNetwork";
 import HomeChoice from "@/components/HomeChoice";
 import JoinHero from "@/components/JoinHero";
 import { listAreaOptions } from "@/lib/db";
-import { listPublicRequests, networkData } from "@/lib/queries";
+import { networkData, publicFeed } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export default function Home() {
               <p className="muted" style={{ margin: "6px 0 0" }}>Phone numbers stay hidden. Only the Hero who accepts gets them.</p>
             </div>
           </div>
-          <Feed initial={listPublicRequests(30)} />
+          <Feed initial={publicFeed()} />
         </div>
       </section>
 

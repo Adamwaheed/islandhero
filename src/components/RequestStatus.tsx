@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, statusLabel } from "@/lib/client";
 import type { PublicRequest } from "@/lib/queries";
+import Resolution from "./Resolution";
 
 const t = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -18,7 +19,7 @@ export default function RequestStatus({ code }: { code: string }) {
         const d = await api<{ request: PublicRequest }>(`/api/requests/${encodeURIComponent(code)}`);
         if (stop) return;
         setR(d.request);
-        if (d.request.status !== "done") timer = setTimeout(load, 5000);
+        if (d.request.status !== "done" && d.request.status !== "cancelled") timer = setTimeout(load, 5000);
       } catch (e) {
         if (!stop) setErr((e as Error).message);
       }
@@ -30,31 +31,33 @@ export default function RequestStatus({ code }: { code: string }) {
   if (err) return <div className="pane"><p className="err">{err}</p></div>;
   if (!r) return <div className="pane"><p className="muted">Loading…</p></div>;
 
+  const finished = r.status === "done" || r.status === "cancelled";
   return (
     <div className="pane">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ fontSize: 22 }}>Request {r.code} is live</h3>
+        <h3 style={{ fontSize: 22 }}>Request {r.code} {r.status === "done" ? "is resolved" : r.status === "cancelled" ? "is closed" : "is live"}</h3>
         <span className={`pill p-${r.status}`}>{statusLabel[r.status]}</span>
       </div>
       <p className="muted small" style={{ margin: "6px 0 0" }}>“{r.text}” · {r.area}</p>
       <p className="small" style={{ margin: "6px 0 0" }}>
         Type of help: <b>{r.category}</b> <span className="muted">· {r.categoryBy === "ai" ? "sorted by AI" : "sorted automatically"}</span>
       </p>
+      {finished && <div style={{ marginTop: 16 }}><Resolution r={r} /></div>}
       <ol className="tl">
         <li className="on">
           <span className="dot" />
-          <span><b>Posted and verified</b><br /><span className="muted small">{r.alerted ? `Sent to ${r.alerted} ${r.alerted === 1 ? "Hero" : "Heroes"} on ${r.area} · ` : `No Heroes on ${r.area} yet. If it is urgent, please call the numbers below · `}{t(r.createdAt)}</span></span>
+          <span><b>Posted and verified</b><br /><span className="muted small">{r.alerted ? `Sent to ${r.alerted} ${r.alerted === 1 ? "Hero" : "Heroes"} on ${r.area} · ` : finished ? "" : `No Heroes on ${r.area} yet. If it is urgent, please call the numbers below · `}{t(r.createdAt)}</span></span>
         </li>
-        <li className={r.status === "open" ? "now" : "on"}>
+        {(r.hero || !finished) && <li className={r.status === "open" ? "now" : "on"}>
           <span className="dot" />
           <span>
             <b>{r.status === "open" ? "Waiting for a Hero to accept" : `${r.hero} accepted`}</b><br />
-            <span className="muted small">{r.status === "open" ? "Keep your phone close." : `They have your number and will call you · ${t(r.acceptedAt)}`}</span>
+            <span className="muted small">{r.status === "open" ? "Keep your phone close." : finished ? t(r.acceptedAt) : `They have your number and will call you · ${t(r.acceptedAt)}`}</span>
           </span>
-        </li>
-        <li className={r.status === "done" ? "on" : r.status === "accepted" ? "now" : ""}>
+        </li>}
+        <li className={finished ? "on" : r.status === "accepted" ? "now" : ""}>
           <span className="dot" />
-          <span><b>{r.status === "done" ? "Completed" : "Marked done by the Hero"}</b>{r.doneAt ? <><br /><span className="muted small">{t(r.doneAt)}</span></> : null}</span>
+          <span><b>{r.status === "done" ? "Resolved" : r.status === "cancelled" ? "Closed" : "Marked done by the Hero"}</b>{r.doneAt ? <><br /><span className="muted small">{t(r.doneAt)}</span></> : null}</span>
         </li>
       </ol>
       <p className="small muted">Keep this link to check later: <a href={`/r/${r.code}`}>/r/{r.code}</a></p>

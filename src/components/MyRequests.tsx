@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ago, api, statusLabel } from "@/lib/client";
+import { outcomeText } from "@/lib/outcomes";
 import type { PublicRequest } from "@/lib/queries";
 import OtpInput from "./OtpInput";
 
@@ -111,8 +112,8 @@ export default function MyRequests() {
               <div className="t">{r.text}</div>
               <ol className="mini">
                 <li className="on">Posted {t(r.createdAt)} · {r.alerted} Heroes alerted</li>
-                <li className={r.hero ? "on" : ""}>{r.hero ? `${r.hero} accepted · ${t(r.acceptedAt)}` : "Waiting for a Hero"}</li>
-                {r.doneAt && <li className="on">Completed · {t(r.doneAt)}</li>}
+                {(r.hero || r.status === "open") && <li className={r.hero ? "on" : ""}>{r.hero ? `${r.hero} accepted · ${t(r.acceptedAt)}` : "Waiting for a Hero"}</li>}
+                {r.doneAt && <li className="on">{outcomeText(r)} · {t(r.doneAt)}</li>}
               </ol>
               <div className="m"><span>{r.area} · {ago(r.createdAt)}</span><span>Open →</span></div>
               {r.chatToken && (

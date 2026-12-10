@@ -130,7 +130,7 @@ export async function declineRequest(heroId: number, requestId: number): Promise
 
 export async function completeRequest(heroId: number, requestId: number): Promise<string> {
   const done = db()
-    .prepare("UPDATE requests SET status = 'done', done_at = ? WHERE id = ? AND hero_id = ? AND status = 'accepted'")
+    .prepare("UPDATE requests SET status = 'done', done_at = ?, outcome = 'hero', outcome_note = NULL WHERE id = ? AND hero_id = ? AND status = 'accepted'")
     .run(now(), requestId, heroId);
   const r = getRequest(requestId);
   if (!r) return "This request no longer exists.";
@@ -232,7 +232,7 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
 export type AdminStatus = "open" | "accepted" | "done" | "cancelled";
 
 /** Move a request on the admin board. Keeps Telegram alerts, the chat and the timestamps in step. */
-export async function adminSetStatus(requestId: number, status: AdminStatus): Promise<RequestRow> {
+export async function adminSetStatus(requestId: number, status: AdminStatus, why?: string): Promise<RequestRow> {
   const r = getRequest(requestId);
   if (!r) throw new Error("not found");
   if (r.removed_at) throw new Error("This request was removed. Restore it first.");
@@ -241,7 +241,7 @@ export async function adminSetStatus(requestId: number, status: AdminStatus): Pr
   if (status === "accepted" && !hero) throw new Error("Only a request that a Hero accepted can be in progress. Reopen it instead.");
 
   if (status === "open") {
-    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL, archived_at = NULL, relay_started_at = NULL, relay_next_at = NULL WHERE id = ?").run(r.id);
+    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL, archived_at = NULL, relay_started_at = NULL, relay_next_at = NULL, outcome = NULL, outcome_note = NULL WHERE id = ?").run(r.id);
     db().prepare("DELETE FROM declines WHERE request_id = ?").run(r.id);
     addMessage(r.id, "system", "IslandHero reopened this request. We are finding another Hero.");
     if (hero?.chat_id) await sendMessage(hero.chat_id, `${e(r.code)} was reopened by IslandHero and is no longer assigned to you.`).catch(() => {});
@@ -251,15 +251,15 @@ export async function adminSetStatus(requestId: number, status: AdminStatus): Pr
     return fresh;
   }
   if (status === "accepted") {
-    db().prepare("UPDATE requests SET status = 'accepted', done_at = NULL, archived_at = NULL WHERE id = ?").run(r.id);
+    db().prepare("UPDATE requests SET status = 'accepted', done_at = NULL, archived_at = NULL, outcome = NULL, outcome_note = NULL WHERE id = ?").run(r.id);
     addMessage(r.id, "system", "IslandHero moved this request back to in progress.");
     return getRequest(r.id)!;
   }
-  db().prepare("UPDATE requests SET status = ?, done_at = ? WHERE id = ?").run(status, now(), r.id);
+  db().prepare("UPDATE requests SET status = ?, done_at = ?, outcome = NULL, outcome_note = NULL WHERE id = ?").run(status, now(), r.id);
   const fresh = getRequest(r.id)!;
   const tail = status === "done" ? "Completed." : "Closed by IslandHero.";
   for (const n of notificationsFor(r.id)) await editMessage(n.chat_id, n.message_id, `${alertText(fresh)}\n\n<b>${tail}</b>`).catch(() => {});
-  addMessage(r.id, "system", status === "done" ? "IslandHero marked this request as done." : "IslandHero closed this request.");
+  addMessage(r.id, "system", `IslandHero ${status === "done" ? "marked this request as done" : "closed this request"}${why ? `: ${why}` : ""}.`);
   return fresh;
 }
 
