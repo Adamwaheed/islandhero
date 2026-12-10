@@ -64,7 +64,7 @@ export async function sendAlert(r: RequestRow, h: HeroRow): Promise<void> {
 
 /** Send a new request to the Heroes of that island or resort (only those who have linked Telegram). */
 export async function broadcastRequest(r: RequestRow): Promise<number> {
-  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND area IN (SELECT value FROM json_each(?))").all(JSON.stringify(alertAreas(r.area))) as HeroRow[])
+  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND paused_at IS NULL AND area IN (SELECT value FROM json_each(?))").all(JSON.stringify(alertAreas(r.area))) as HeroRow[])
     // with a real bot, skip simulator / sample Heroes — Telegram can't reach them
     .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
   let sent = 0;
@@ -161,8 +161,8 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     const m = /^\/start(?:\s+hero_([A-Za-z0-9_-]+))?/.exec(text);
     if (m && m[1]) {
       const hero = db().prepare("SELECT * FROM heroes WHERE start_token = ?").get(m[1]) as HeroRow | undefined;
-      if (!hero) {
-        await sendMessage(chatId, "This link is not valid any more. Please join again on the IslandHero website.");
+      if (!hero || hero.removed_at) {
+        await sendMessage(chatId, hero ? "You are no longer an IslandHero Hero. If you think this is a mistake, please contact the IslandHero team." : "This link is not valid any more. Please join again on the IslandHero website.");
         return;
       }
       const link = db().transaction(() => {
@@ -265,7 +265,7 @@ export async function adminSetStatus(requestId: number, status: AdminStatus, why
 
 /**
  * Take a bad request off the public site. It is closed, and its words disappear from the alerts already in Heroes'
- * Telegram. Admins can still see it, so it can be restored or (by an owner) deleted for good.
+ * Telegram. Admins can still see it, so it can be restored or (by a super admin) deleted for good.
  */
 export async function removeRequest(requestId: number): Promise<void> {
   const r = getRequest(requestId);

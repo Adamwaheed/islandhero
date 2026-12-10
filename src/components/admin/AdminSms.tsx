@@ -14,7 +14,7 @@ function progress(b: SmsBlast) {
   return [`${b.sent} of ${b.total} sent`, b.failed && `${b.failed} failed`, b.unsure && `${b.unsure} not confirmed`].filter(Boolean).join(", ");
 }
 
-/** Owners only: one SMS to everyone who asked for help. */
+/** Super admins only: one SMS to everyone who asked for help. */
 export default function AdminSms() {
   const [audience, setAudience] = useState<SmsAudience>("now");
   const [area, setArea] = useState("");

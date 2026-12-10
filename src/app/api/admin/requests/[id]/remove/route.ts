@@ -1,11 +1,11 @@
-import { adminRequest, adminRequests, requireAdmin, requireOwner } from "@/lib/admin";
+import { adminRequest, adminRequests, requireAdmin, requireSuper } from "@/lib/admin";
 import { deleteRequest, removeRequest, restoreRequest } from "@/lib/bot";
 import { HttpError, jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** {action}: "remove" from the public site, "restore" it, or (owners, once removed) "delete" it for good. */
+/** {action}: "remove" from the public site, "restore" it, or (super admins, once removed) "delete" it for good. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const admin = await requireAdmin();
@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (action === "remove") await removeRequest(id);
     else if (action === "restore") restoreRequest(id);
     else if (action === "delete") {
-      await requireOwner();
+      await requireSuper();
       if (!deleteRequest(id)) throw new HttpError(409, "Remove it from the website first.");
     } else throw new HttpError(400, "Unknown action.");
     console.log(`[admin] ${admin} ${action} request ${r.code}`);

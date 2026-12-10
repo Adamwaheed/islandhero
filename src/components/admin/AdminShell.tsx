@@ -154,7 +154,7 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
             )}
           </nav>
           <div className="ad-me">
-            <div><b>{me}</b><small>{owner ? "Owner" : "Admin"}</small></div>
+            <div><b>{me}</b><small>{owner ? "Super admin" : "Admin"}</small></div>
             <a href="/">View public site</a>
             <button onClick={signOut}>Sign out</button>
           </div>

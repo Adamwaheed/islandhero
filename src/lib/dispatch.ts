@@ -29,7 +29,7 @@ export function heroesFor(r: RequestRow): HeroAlertInfo[] {
          n.sent_at AS sentAt, n.seen_at AS seenAt, COALESCE(n.active_at, 0) > @active AS viewing
        FROM heroes h JOIN areas a ON a.name = h.area
        LEFT JOIN notifications n ON n.request_id = @id AND n.hero_id = h.id
-       WHERE h.chat_id IS NOT NULL AND h.phone != @phone
+       WHERE h.chat_id IS NOT NULL AND h.paused_at IS NULL AND h.phone != @phone
          AND (h.area IN (SELECT value FROM json_each(@here)) OR (a.atoll != '' AND a.atoll = (SELECT atoll FROM areas WHERE name = @area)))
        ORDER BY nearby, h.id`,
     )

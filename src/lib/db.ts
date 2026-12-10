@@ -40,6 +40,8 @@ export type HeroRow = {
   chat_id: string | null;
   linked_at: number | null;
   created_at: number;
+  paused_at: number | null;
+  removed_at: number | null;
 };
 
 const SCHEMA = `
@@ -181,7 +183,7 @@ CREATE TABLE IF NOT EXISTS sms_blast_sends (
   PRIMARY KEY (blast_id, phone)
 );
 CREATE INDEX IF NOT EXISTS sms_blast_sends_status ON sms_blast_sends(status);
--- admins added from the admin board; the owners in ADMIN_PHONES are not stored here
+-- admins added from the admin area; the super admins in ADMIN_PHONES are not stored here
 CREATE TABLE IF NOT EXISTS admins (
   phone TEXT PRIMARY KEY,
   name TEXT NOT NULL DEFAULT '',
@@ -212,8 +214,13 @@ function migrate(conn: Database.Database) {
   if (!reqCols.includes("archived_at")) conn.exec("ALTER TABLE requests ADD COLUMN archived_at INTEGER"); // hidden from the admin board
   if (!reqCols.includes("admin_chat_at")) conn.exec("ALTER TABLE requests ADD COLUMN admin_chat_at INTEGER"); // an admin started a chat
   if (!reqCols.includes("chat_sms_at")) conn.exec("ALTER TABLE requests ADD COLUMN chat_sms_at INTEGER"); // when an admin last texted the chat link
+  const adminCols = (conn.prepare("PRAGMA table_info(admins)").all() as { name: string }[]).map((c) => c.name);
+  if (!adminCols.includes("role")) conn.exec("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'"); // admin | super
   const heroCols = (conn.prepare("PRAGMA table_info(heroes)").all() as { name: string }[]).map((c) => c.name);
   if (!heroCols.includes("team_read_id")) conn.exec("ALTER TABLE heroes ADD COLUMN team_read_id INTEGER NOT NULL DEFAULT 0"); // last message an admin has read
+  if (!heroCols.includes("paused_at")) conn.exec("ALTER TABLE heroes ADD COLUMN paused_at INTEGER"); // gets no alerts for now
+  if (!heroCols.includes("removed_at")) conn.exec("ALTER TABLE heroes ADD COLUMN removed_at INTEGER"); // taken out by an admin, can't rejoin
+  if (!heroCols.includes("removed_chat_id")) conn.exec("ALTER TABLE heroes ADD COLUMN removed_chat_id TEXT"); // their Telegram, to put them back
   if (!heroCols.includes("group_muted")) conn.exec("ALTER TABLE heroes ADD COLUMN group_muted INTEGER NOT NULL DEFAULT 0");
   // how it was resolved, for the public (see outcomes.ts)
   if (!reqCols.includes("outcome")) conn.exec("ALTER TABLE requests ADD COLUMN outcome TEXT");

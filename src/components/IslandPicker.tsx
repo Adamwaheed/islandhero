@@ -36,7 +36,7 @@ export default function IslandPicker({
     () => options.map((o) => ({ o, name: fold(o.name), atoll: fold(o.atoll), all: fold(`${o.name} ${o.atoll} ${o.keywords}`) })),
     [options],
   );
-  useEffect(() => setQuery(value), [value]);
+  useEffect(() => { if (value) setQuery(value); }, [value]); // not when typing over a choice empties it
 
   const { matches, total } = useMemo(() => {
     const q = fold(query);

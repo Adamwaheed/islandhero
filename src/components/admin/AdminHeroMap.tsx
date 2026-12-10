@@ -85,9 +85,9 @@ export default function AdminHeroMap({ heroes, waiting, tall }: { heroes: Hero[]
                 </Link>
                 {p.dots.map((d) => {
                   const h = now.get(d.hero.id) ?? d.hero;
-                  const state = h.helping ? `helping on ${h.helping.code}` : h.linked ? "ready" : "not on Telegram";
+                  const state = h.helping ? `helping on ${h.helping.code}` : h.paused ? "paused" : h.linked ? "ready" : "not on Telegram";
                   return (
-                    <Link key={h.id} href={`/admin/heroes/${h.id}`} className={`hero ${h.helping ? "busy" : h.linked ? "" : "off"}`}
+                    <Link key={h.id} href={`/admin/heroes/${h.id}`} className={`hero ${h.helping ? "busy" : h.linked && !h.paused ? "" : "off"}`}
                       aria-label={`${h.nickname}, ${state}${h.here ? ", on the website now" : ""}${h.unread ? `, ${h.unread} new messages` : ""}`}>
                       <title>{`${h.nickname} · ${state}${h.here ? " · on the website now" : ""}`}</title>
                       <g transform={`translate(${d.x},${d.y})`}>
@@ -108,7 +108,7 @@ export default function AdminHeroMap({ heroes, waiting, tall }: { heroes: Hero[]
       <ul className="lg">
         <li><i className="k" />Ready</li>
         <li><i className="k busy" />Helping someone</li>
-        <li><i className="k off" />Not on Telegram</li>
+        <li><i className="k off" />Not on Telegram, or paused</li>
         <li><i className="k here" />On the website now</li>
         <li><i className="k new" />New message</li>
         <li><i className="k need" />Someone there needs help</li>

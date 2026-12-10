@@ -75,7 +75,7 @@ The feed, tracker and network never include phone numbers. A requester's number 
 
 ### Admin board
 
-`/admin` shows every request on a Jira-style board: Waiting, In progress, Done and Closed. Drag a card to another column to change its status (reopening alerts every Hero again; closing stops anyone accepting it). Click a card for the full details, both phone numbers and the live chat. **All requests** lists everything, archived ones included. The admin area has its own layout (`src/app/admin/layout.tsx`, `src/components/admin`); public pages live in `src/app/(site)`. The numbers in `ADMIN_PHONES` (comma separated) are the owners: they can add or remove other admins on its **Admins** page (no deploy needed), and can only be changed in `.env`. Admins sign in on **My requests** with the usual SMS code and get an **Admin board** button.
+`/admin` shows every request on a Jira-style board: Waiting, In progress, Done and Closed. Drag a card to another column to change its status (reopening alerts every Hero again; closing stops anyone accepting it). Click a card for the full details, both phone numbers and the live chat. **All requests** lists everything, archived ones included. The admin area has its own layout (`src/app/admin/layout.tsx`, `src/components/admin`); public pages live in `src/app/(site)`. The numbers in `ADMIN_PHONES` (comma separated) are super admins who can only be changed in `.env`. There are two roles, set on the **Admins** page: an **admin** runs the board, the Heroes and all the chats; a **super admin** also manages admins, texts everyone and deletes requests for good. Admins sign in on **My requests** with the usual SMS code and get an **Admin board** button.
 
 ### Admin chat
 
@@ -87,7 +87,7 @@ The top of the admin board shows everyone with the website open right now and wh
 
 ### Heroes
 
-**Heroes** in the admin menu shows every Hero, as clusters by island (`src/components/admin/AdminHeroMap.tsx`) or as a list. Open one to chat: what an admin writes goes to their Telegram, and what they answer comes back (`src/lib/hero-chat.ts`). A Hero who isn't helping anyone just types to the bot. One who is helping must use Telegram's Reply on the team's message, because anything else they type goes to the person they are helping.
+**Heroes** in the admin menu shows every Hero, as clusters by island (`src/components/admin/AdminHeroMap.tsx`) or as a list. Open one to chat: what an admin writes goes to their Telegram, and what they answer comes back (`src/lib/hero-chat.ts`). A Hero who isn't helping anyone just types to the bot. One who is helping must use Telegram's Reply on the team's message, because anything else they type goes to the person they are helping. The same page changes their name or island, pauses their alerts, or removes them; a removed Hero can't rejoin with that number until put back.
 
 ### Group chat
 
@@ -95,7 +95,7 @@ The top of the admin board shows everyone with the website open right now and wh
 
 ### SMS to everyone
 
-Owners can text everyone who is waiting or being helped, or everyone who has ever asked, from **SMS** in the admin menu (`src/lib/sms-all.ts`). One SMS per number; people whose requests were removed are left out.
+Super admins can text everyone who is waiting or being helped, or everyone who has ever asked, from **SMS** in the admin menu (`src/lib/sms-all.ts`). One SMS per number; people whose requests were removed are left out.
 
 MessageOwl is sometimes very slow, so `src/lib/slow-http.ts` opens several connections and uses the first that works. A code that takes over 8 seconds to hand over no longer fails: the person sees the code box and a note that it may be late.
 
@@ -109,7 +109,7 @@ Marking a request Done or Closed asks the admin what happened (`src/lib/outcomes
 
 ### Removing a bad request
 
-**Remove** (in All requests, or on the request's page) takes a request off the public site, closes it and takes its text out of the alerts in Heroes' Telegram. Find it again under All requests → Removed: put it back, or (owners only) delete it for good.
+**Remove** (in All requests, or on the request's page) takes a request off the public site, closes it and takes its text out of the alerts in Heroes' Telegram. Find it again under All requests → Removed: put it back, or (super admins only) delete it for good.
 
 ### Live chat with the Hero
 

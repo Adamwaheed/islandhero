@@ -1,5 +1,5 @@
 import AdminShell from "@/components/admin/AdminShell";
-import { adminPhone, adminRequests, isOwner } from "@/lib/admin";
+import { adminPhone, adminRequests, isSuper } from "@/lib/admin";
 import { groupsUnread } from "@/lib/groups";
 import { heroesUnread } from "@/lib/hero-chat";
 import { sessionPhone } from "@/lib/session";
@@ -29,5 +29,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
     );
   }
-  return <AdminShell initial={adminRequests()} unread={heroesUnread()} groupUnread={groupsUnread()} me={prettyPhone(admin)} owner={isOwner(admin)}>{children}</AdminShell>;
+  return <AdminShell initial={adminRequests()} unread={heroesUnread()} groupUnread={groupsUnread()} me={prettyPhone(admin)} owner={isSuper(admin)}>{children}</AdminShell>;
 }

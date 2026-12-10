@@ -7,7 +7,7 @@ import { SMS_MAX_PARTS, SMS_PREFIX, smsParts } from "./sms-parts";
 import { HttpError } from "./util";
 
 /*
- * One SMS to everyone who asked for help. Each costs money and can't be taken back, so: owners only, one per phone
+ * One SMS to everyone who asked for help. Each costs money and can't be taken back, so: super admins only, one per phone
  * number, and nobody is ever texted the same message twice. If we can't tell whether one arrived, it is marked
  * "unsure" and left alone. Like group chat, a queue in the database and one worker, so a restart carries on.
  */
@@ -45,7 +45,7 @@ export function smsOverview(audience: SmsAudience, area: string) {
   };
 }
 
-/** `expect` is the number of people the owner saw on the button: if that changed meanwhile, they get to look again. */
+/** `expect` is the number of people the super admin saw on the button: if that changed meanwhile, they get to look again. */
 export function sendToAll(audience: SmsAudience, area: string, input: string, expect: number, owner: string): void {
   const body = input.trim();
   if (!body) throw new HttpError(400, "Type a message first.");

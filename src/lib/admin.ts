@@ -3,11 +3,15 @@ import { sessionPhone } from "./session";
 import { NOTE_MAX, type Outcome, outcomesFor } from "./outcomes";
 import { HttpError, normalizePhone } from "./util";
 
-/**
- * Owners are the phone numbers in ADMIN_PHONES (comma separated). They can add and remove other admins on the
- * admin board and can't be removed there themselves. Everyone signs in with the usual SMS code.
+/*
+ * Two roles. Everyone signs in with the usual SMS code.
+ *  admin        runs the board, the Heroes and all the chats.
+ *  super admin  also manages who is an admin, texts everyone (it costs money) and deletes requests for good.
  */
-export function ownerPhones(): Set<string> {
+export type Role = "super" | "admin";
+
+/** The phone numbers in ADMIN_PHONES (comma separated): super admins who can't be changed in the admin area, so there is always one. */
+export function fixedPhones(): Set<string> {
   return new Set(
     String(process.env.ADMIN_PHONES || "")
       .split(",")
@@ -16,39 +20,59 @@ export function ownerPhones(): Set<string> {
   );
 }
 
-export const isOwner = (phone: string) => ownerPhones().has(phone);
+export const isSuper = (phone: string) => fixedPhones().has(phone) || !!db().prepare("SELECT 1 FROM admins WHERE phone = ? AND role = 'super'").get(phone);
 
-/** An owner, or someone an owner added. Checked on every call, so removing an admin takes effect at once. */
+/** Either role. Checked on every call, so removing or changing someone takes effect at once. */
 export function isAdmin(phone: string): boolean {
-  return isOwner(phone) || !!db().prepare("SELECT 1 FROM admins WHERE phone = ?").get(phone);
+  return isSuper(phone) || !!db().prepare("SELECT 1 FROM admins WHERE phone = ?").get(phone);
 }
 
-export type Admin = { phone: string; name: string; owner: boolean; createdAt: number | null };
+export type Admin = { phone: string; name: string; role: Role; fixed: boolean; createdAt: number | null };
 
 export function listAdmins(): Admin[] {
-  const owners = ownerPhones();
-  const added = db().prepare("SELECT phone, name, created_at AS createdAt FROM admins ORDER BY created_at").all() as Omit<Admin, "owner">[];
+  const fixed = fixedPhones();
+  const added = db().prepare("SELECT phone, name, role, created_at AS createdAt FROM admins ORDER BY role DESC, created_at").all() as Omit<Admin, "fixed">[];
   return [
-    ...[...owners].map((phone) => ({ phone, name: added.find((a) => a.phone === phone)?.name ?? "", owner: true, createdAt: null })),
-    ...added.filter((a) => !owners.has(a.phone)).map((a) => ({ ...a, owner: false })),
+    ...[...fixed].map((phone) => ({ phone, name: added.find((a) => a.phone === phone)?.name ?? "", role: "super" as const, fixed: true, createdAt: null })),
+    ...added.filter((a) => !fixed.has(a.phone)).map((a) => ({ ...a, fixed: false })),
   ];
 }
 
-export function addAdmin(phoneInput: string, nameInput: string, by: string): string {
+const checkRole = (role: unknown): Role => {
+  if (role !== "super" && role !== "admin") throw new HttpError(400, "Choose a role.");
+  return role;
+};
+
+export function addAdmin(phoneInput: string, nameInput: string, roleInput: unknown, by: string): string {
   const phone = normalizePhone(phoneInput);
   // they sign in by SMS, so it has to be a mobile
   if (!phone || !/^\+960[79]/.test(phone)) throw new HttpError(400, "Enter a 7-digit Maldivian mobile number starting with 7 or 9.");
   const name = nameInput.trim().slice(0, 60);
   if (!name) throw new HttpError(400, "Enter a name.");
+  const role = checkRole(roleInput);
   if (isAdmin(phone)) throw new HttpError(409, "That number is already an admin.");
-  db().prepare("INSERT INTO admins (phone, name, added_by, created_at) VALUES (?, ?, ?, ?)").run(phone, name, by, now());
+  db().prepare("INSERT INTO admins (phone, name, role, added_by, created_at) VALUES (?, ?, ?, ?, ?)").run(phone, name, role, by, now());
   return phone;
 }
 
-export function removeAdmin(phoneInput: string): string {
+/** The person being changed. Never yourself, so nobody locks themselves out by accident. */
+function changeable(phoneInput: string, by: string): string {
   const phone = normalizePhone(phoneInput);
-  if (phone && isOwner(phone)) throw new HttpError(403, "Owners can't be removed here.");
-  if (!phone || !db().prepare("DELETE FROM admins WHERE phone = ?").run(phone).changes) throw new HttpError(404, "That number is not an admin.");
+  if (phone && fixedPhones().has(phone)) throw new HttpError(403, "This super admin is set in the server’s settings and can’t be changed here.");
+  if (phone === by) throw new HttpError(403, "You can’t change yourself. Ask another super admin.");
+  if (!phone || !isAdmin(phone)) throw new HttpError(404, "That number is not an admin.");
+  return phone;
+}
+
+export function setRole(phoneInput: string, roleInput: unknown, by: string): string {
+  const phone = changeable(phoneInput, by), role = checkRole(roleInput);
+  db().prepare("UPDATE admins SET role = ? WHERE phone = ?").run(role, phone);
+  return phone;
+}
+
+export function removeAdmin(phoneInput: string, by: string): string {
+  const phone = changeable(phoneInput, by);
+  db().prepare("DELETE FROM admins WHERE phone = ?").run(phone);
   return phone;
 }
 
@@ -64,9 +88,9 @@ export async function requireAdmin(): Promise<string> {
   return phone;
 }
 
-export async function requireOwner(): Promise<string> {
+export async function requireSuper(): Promise<string> {
   const phone = await requireAdmin();
-  if (!isOwner(phone)) throw new HttpError(403, "Only an owner can do that.");
+  if (!isSuper(phone)) throw new HttpError(403, "Only a super admin can do that.");
   return phone;
 }
 

@@ -60,14 +60,14 @@ export type NetworkData = {
 export function networkData(): NetworkData {
   // only locations that have at least one Hero get a cluster (there are 370 locations in all)
   const areas = (db()
-    .prepare("SELECT a.name FROM areas a WHERE EXISTS (SELECT 1 FROM heroes h WHERE h.area = a.name) ORDER BY a.sort, a.name")
+    .prepare("SELECT a.name FROM areas a WHERE EXISTS (SELECT 1 FROM heroes h WHERE h.area = a.name AND h.removed_at IS NULL) ORDER BY a.sort, a.name")
     .all() as { name: string }[]).map((a) => a.name);
   const heroes = db()
     .prepare(
       `SELECT h.id, h.nickname, h.area, h.chat_id IS NOT NULL AS linked,
         EXISTS (SELECT 1 FROM requests r WHERE r.hero_id = h.id AND r.status = 'accepted') AS helping,
         (SELECT MAX(COALESCE(n.sent_at, r.created_at)) FROM notifications n JOIN requests r ON r.id = n.request_id WHERE n.hero_id = h.id) AS alertedAt
-       FROM heroes h ORDER BY h.id`,
+       FROM heroes h WHERE h.removed_at IS NULL ORDER BY h.id`,
     )
     .all() as { id: number; nickname: string; area: string; linked: number; helping: number; alertedAt: number | null }[];
   const open = (db().prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'open'").get() as { n: number }).n;

@@ -1,18 +1,12 @@
 import { requireAdmin } from "@/lib/admin";
-import { adminHero, markRead, messageHero, teamMessages } from "@/lib/hero-chat";
-import { phonesHere } from "@/lib/presence";
-import { HttpError, jsonError } from "@/lib/util";
+import { markRead, messageHero } from "@/lib/hero-chat";
+import { heroDetail as detail } from "@/lib/hero-detail";
+import { jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
-
-function detail(id: number) {
-  const hero = adminHero(id);
-  if (!hero) throw new HttpError(404, "Hero not found.");
-  return { hero: { ...hero, here: phonesHere().has(hero.phone) }, messages: teamMessages(id) };
-}
 
 /** One Hero and the team's chat with them. */
 export async function GET(_req: Request, { params }: Ctx) {

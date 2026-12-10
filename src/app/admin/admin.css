@@ -117,6 +117,15 @@
 .ad-dlg .bt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+.ad-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+.ad-roles p { margin: 0; color: var(--muted); }
+.ad-role { height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.ad-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.ad-form .field { margin: 0; }
+.ad-mg { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 4px; border-top: 1px solid var(--line); }
+.ad-box .ad-mg { flex-direction: row; }
+.ad-mg .ad-link { min-height: 44px; }
+
 /* who is on the website */
 .ad-online { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .ad-online h2 { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0; }

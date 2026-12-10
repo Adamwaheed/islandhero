@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { AreaOption } from "@/lib/areas-data";
 import type { AdminHero, TeamMessage } from "@/lib/hero-chat";
+import AdminHeroManage from "./AdminHeroManage";
 import { call, clock, pretty, when } from "./shared";
 
 type Detail = { hero: AdminHero & { here: boolean }; messages: TeamMessage[] };
@@ -9,7 +11,7 @@ type Detail = { hero: AdminHero & { here: boolean }; messages: TeamMessage[] };
 const stamp = (t: number) => (new Date(t).toDateString() === new Date().toDateString() ? clock(t) : when(t));
 
 /** One Hero, and the team's chat with them: we write here, they read and answer in Telegram. */
-export default function AdminHeroView({ id }: { id: number }) {
+export default function AdminHeroView({ id, areas }: { id: number; areas: AreaOption[] }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
@@ -58,11 +60,12 @@ export default function AdminHeroView({ id }: { id: number }) {
       <div className="ad-req">
         <div className="ad-l">
           <h1>{h.nickname}</h1>
+          {h.removed && <p className="ad-gone" style={{ margin: 0 }}><b>Removed.</b> They are no longer a Hero and can’t rejoin with this number.</p>}
           <section className="ad-box">
             <dl className="ad-dl">
               <dt>Island</dt><dd>{h.area}</dd>
               <dt>Phone</dt><dd>{pretty(h.phone)}</dd>
-              <dt>Telegram</dt><dd>{h.linked ? "Connected" : "Not connected"}</dd>
+              <dt>Telegram</dt><dd>{h.linked ? (h.paused ? "Connected, alerts paused" : "Connected") : "Not connected"}</dd>
               <dt>Website</dt><dd>{h.here ? <span className="ad-on">Here now</span> : "Not here now"}</dd>
               <dt>Helping</dt><dd>{h.helping ? <Link href={`/admin/requests/${h.helping.id}`}>{h.helping.code}</Link> : "No one right now"}</dd>
               <dt>Helped</dt><dd>{h.helped} {h.helped === 1 ? "time" : "times"}</dd>
@@ -70,6 +73,7 @@ export default function AdminHeroView({ id }: { id: number }) {
             </dl>
             <a className="btn teal" href={`tel:${h.phone}`}>Call {h.nickname}</a>
           </section>
+          <AdminHeroManage key={`${h.id}:${h.nickname}:${h.area}`} hero={h} areas={areas} onChange={setDetail} />
         </div>
         <section className="ad-chat" aria-label={`Chat with ${h.nickname}`}>
           <header><h2>Chat</h2><span className="muted">On Telegram</span></header>
@@ -82,7 +86,7 @@ export default function AdminHeroView({ id }: { id: number }) {
               </div>
             ))}
           </div>
-          {!h.linked ? <p className="end">{h.nickname} hasn’t connected Telegram, so you can’t message them here. Try calling.</p> : (
+          {!h.linked ? <p className="end">{h.removed ? `${h.nickname} was removed` : `${h.nickname} hasn’t connected Telegram`}, so you can’t message them here. Try calling.</p> : (
             <form className="ad-say" onSubmit={(e) => { e.preventDefault(); send(); }}>
               {chatErr && <p className="ad-err" role="alert">{chatErr}</p>}
               <textarea rows={2} maxLength={1000} aria-label={`Message to ${h.nickname}`} placeholder={`Message ${h.nickname}`} value={text}

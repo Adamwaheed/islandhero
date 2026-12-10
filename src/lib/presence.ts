@@ -1,4 +1,4 @@
-import { isOwner } from "./admin";
+import { isSuper } from "./admin";
 import { requestByToken } from "./chat";
 import { db } from "./db";
 import { alertByToken } from "./dispatch";
@@ -50,7 +50,7 @@ export function checkIn(id: string, path: string, signedIn: string | null): void
 
 export const checkOut = (id: string) => void here.delete(id);
 
-export type Person = { key: string; phone: string | null; name: string; role: "Owner" | "Admin" | "Hero" | "Signed in" | "Visitor"; pages: string[]; since: number };
+export type Person = { key: string; phone: string | null; name: string; role: "Super admin" | "Admin" | "Hero" | "Signed in" | "Visitor"; pages: string[]; since: number };
 
 /** For admins: one entry per known person (however many tabs they have), and one per unknown visitor. */
 export function peopleHere(): Person[] {
@@ -68,7 +68,7 @@ export function peopleHere(): Person[] {
     if (v.phone) {
       const admin = db().prepare("SELECT name FROM admins WHERE phone = ?").get(v.phone) as { name: string } | undefined;
       const hero = db().prepare("SELECT nickname, area FROM heroes WHERE phone = ? ORDER BY id DESC LIMIT 1").get(v.phone) as { nickname: string; area: string } | undefined;
-      role = isOwner(v.phone) ? "Owner" : admin ? "Admin" : hero ? "Hero" : "Signed in";
+      role = isSuper(v.phone) ? "Super admin" : admin ? "Admin" : hero ? "Hero" : "Signed in";
       name = admin?.name || (hero ? `${hero.nickname}, ${hero.area}` : prettyPhone(v.phone));
     }
     // the visitor's own id stays on the server

@@ -1,14 +1,14 @@
-import { requireOwner } from "@/lib/admin";
+import { requireSuper } from "@/lib/admin";
 import { checkSmsAudience, sendToAll, smsOverview } from "@/lib/sms-all";
 import { jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** How many people ?audience=now|ever &area= would reach, and what was sent before. Owners only. */
+/** How many people ?audience=now|ever &area= would reach, and what was sent before. Super admins only. */
 export async function GET(req: Request) {
   try {
-    await requireOwner();
+    await requireSuper();
     const q = new URL(req.url).searchParams;
     const { audience, area } = checkSmsAudience(q.get("audience") ?? "now", q.get("area") ?? "");
     return Response.json(smsOverview(audience, area));
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 /** Text them: {audience, area, body, expect}. */
 export async function POST(req: Request) {
   try {
-    const owner = await requireOwner();
+    const owner = await requireSuper();
     const b = (await req.json()) as { audience?: string; area?: string; body?: string; expect?: number };
     const { audience, area } = checkSmsAudience(b.audience, b.area ?? "");
     sendToAll(audience, area, String(b.body ?? ""), Number(b.expect), owner);

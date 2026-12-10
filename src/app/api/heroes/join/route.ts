@@ -4,7 +4,7 @@ import { db, now } from "@/lib/db";
 import { verifyOtp } from "@/lib/otp";
 import { startSession } from "@/lib/session";
 import { botLink, telegramIsSimulated } from "@/lib/telegram";
-import { clientOf, jsonError } from "@/lib/util";
+import { clientOf, HttpError, jsonError } from "@/lib/util";
 
 export const runtime = "nodejs";
 
@@ -13,6 +13,7 @@ export async function POST(req: Request) {
   try {
     const { otpId, code } = (await req.json()) as { otpId: string; code: string };
     const { phone, payload } = await verifyOtp<{ nickname: string; area: string }>(otpId, code, "hero", clientOf(req));
+    if (db().prepare("SELECT 1 FROM heroes WHERE phone = ? AND removed_at IS NOT NULL").get(phone)) throw new HttpError(403, "This number can’t join as a Hero. Please contact the IslandHero team.");
     await startSession(phone); // a verified Hero is signed in on this device too
     const token = crypto.randomBytes(9).toString("base64url");
     db()
