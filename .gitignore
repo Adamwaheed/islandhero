@@ -17,3 +17,6 @@ data/*
 !data/.gitkeep
 _to_delete
 .DS_Store
+
+# AK Rasmee is a licensed font: served on islandhero.org, not published in this repository
+public/fonts/ak-rasmee/
