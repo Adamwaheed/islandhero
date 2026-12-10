@@ -11,7 +11,8 @@
     "telegram:poll": "tsx scripts/telegram-poll.ts",
     "telegram:set-webhook": "tsx scripts/set-webhook.ts",
     "sms:check": "tsx scripts/sms-check.ts",
-    "alert": "tsx scripts/alert.ts"
+    "alert": "tsx scripts/alert.ts",
+    "council": "tsx scripts/council.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.1.1",

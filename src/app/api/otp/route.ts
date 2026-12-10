@@ -1,4 +1,5 @@
 import { listAreas } from "@/lib/db";
+import { parseSignup } from "@/lib/council";
 import { parseDetails } from "@/lib/details";
 import { parseHeroOptions } from "@/lib/heroes";
 import { issueOtp } from "@/lib/otp";
@@ -11,6 +12,7 @@ export const runtime = "nodejs";
  * purpose "request": {text, area, phone} plus the optional category, urgency, needs, place (see lib/details.ts)
  * purpose "hero":    {nickname, area, phone} plus inPerson, byPhone, role, langs (see lib/heroes.ts)
  * purpose "login":   {phone} — sign in to see your requests
+ * purpose "council": {councilName, email, contact, areas, phone} — sign up an island council (see lib/council.ts)
  */
 export async function POST(req: Request) {
   try {
@@ -21,6 +23,7 @@ export async function POST(req: Request) {
     const area = String(body.area || "");
     if (!phone) throw new HttpError(400, "Enter a 7-digit Maldivian phone number.");
     if (purpose === "login") return Response.json(await issueOtp(phone, "login", {}, client));
+    if (purpose === "council") return Response.json(await issueOtp(phone, "council", parseSignup(body), client));
     if (!listAreas().includes(area)) throw new HttpError(400, "Please choose your location.");
 
     if (purpose === "request") {

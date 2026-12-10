@@ -13,6 +13,8 @@ export type PublicRequest = {
   storm: number;
   /** 1 = nobody accepted in time and the person was told by SMS (see lib/escalation.ts) */
   nudged: number;
+  /** a council marked this as the same as another request (its code) */
+  mergedInto: string | null;
   area: string;
   status: string;
   hero: string | null;
@@ -25,7 +27,7 @@ export type PublicRequest = {
 const SELECT = `
 SELECT r.code, r.text, r.category, r.category_by AS categoryBy, r.urgency, r.area, r.status,
        CASE WHEN h.id IS NULL THEN NULL ELSE h.nickname || ' from ' || h.area END AS hero,
-       NULLIF(h.role, '') AS heroRole, r.storm, r.nudged_at IS NOT NULL AS nudged,
+       NULLIF(h.role, '') AS heroRole, r.storm, r.nudged_at IS NOT NULL AS nudged, r.merged_into AS mergedInto,
        r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt,
        (SELECT COUNT(*) FROM notifications n WHERE n.request_id = r.id) AS alerted
 FROM requests r LEFT JOIN heroes h ON h.id = r.hero_id`;

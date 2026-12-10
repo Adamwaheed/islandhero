@@ -54,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="wrap">
               <b>IslandHero</b> · {t.footer.line}
               <nav className="foot-links" aria-label={t.footer.navLabel}>
+                <a href="/council">{t.footer.council}</a>
                 <a href="/about">{t.footer.about}</a>
                 <a href="/privacy">{t.footer.privacy}</a>
                 <a href="https://github.com/Adamwaheed/islandhero">{t.footer.source}</a>

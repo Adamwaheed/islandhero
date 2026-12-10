@@ -89,8 +89,8 @@ export function recipients(r: RequestRow, heroes = linkedHeroes()): HeroRow[] {
   return heroes;
 }
 
-async function alertHero(r: RequestRow, h: HeroRow) {
-  const id = await sendMessage(h.chat_id!, alertText(r, h), alertButtons(r));
+async function alertHero(r: RequestRow, h: HeroRow, extra = "") {
+  const id = await sendMessage(h.chat_id!, extra ? `${extra}\n${alertText(r, h)}` : alertText(r, h), alertButtons(r));
   db().prepare("INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)").run(r.id, h.id, h.chat_id, id);
 }
 
@@ -159,6 +159,42 @@ export async function remindHeroes(r: RequestRow, waitedMin: number): Promise<nu
     }
   }
   return sent;
+}
+
+/* ------------------------------------------------------------------ council actions (from the dashboard) */
+
+/** Send a request to one chosen Hero (who hasn't said no). Returns false if the Hero can't be reached. */
+export async function councilSendToHero(r: RequestRow, heroId: number, council: string): Promise<boolean> {
+  const h = getHero(heroId);
+  if (!h?.chat_id || r.status !== "open") return false;
+  db().prepare("DELETE FROM declines WHERE request_id = ? AND hero_id = ?").run(r.id, h.id);
+  await alertHero(r, h, `📣 <b>${e(council)} asks you to help with this request.</b>`);
+  return true;
+}
+
+/** Put an accepted request back to open (e.g. the Hero couldn't make it) and alert Heroes again. */
+export async function councilReopen(r: RequestRow, council: string): Promise<number> {
+  const hero = r.hero_id ? getHero(r.hero_id) : undefined;
+  db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL WHERE id = ?").run(r.id);
+  db().prepare("DELETE FROM declines WHERE request_id = ?").run(r.id);
+  if (hero?.chat_id) await sendMessage(hero.chat_id, `ℹ️ ${e(council)} put <b>${e(r.code)}</b> back to open, so other Heroes can help. Thank you.`);
+  const fresh = getRequest(r.id)!;
+  let sent = 0;
+  for (const h of recipients(fresh)) {
+    try { await alertHero(fresh, h, "🔁 <b>Open again — still needs a Hero.</b>"); sent++; } catch (err) { console.warn(`reopen alert to hero ${h.id} failed`, err); }
+  }
+  return sent;
+}
+
+/** Close a request from the dashboard: done, or a duplicate of another request. */
+export async function councilClose(r: RequestRow, council: string, duplicateOf?: string) {
+  if (duplicateOf) db().prepare("UPDATE requests SET status = 'cancelled', merged_into = ?, done_at = ? WHERE id = ?").run(duplicateOf, now(), r.id);
+  else db().prepare("UPDATE requests SET status = 'done', done_at = ? WHERE id = ?").run(now(), r.id);
+  const tail = duplicateOf ? `Closed by ${e(council)}: same as <b>${e(duplicateOf)}</b>.` : `Closed by ${e(council)}.`;
+  for (const n of notificationsFor(r.id)) await editMessage(n.chat_id, n.message_id, `${alertText(r, getHero(n.hero_id))}\n\n${tail}`).catch(() => {});
+  await sendSms(r.phone, duplicateOf
+    ? `IslandHero: your request ${r.code} is being handled together with ${duplicateOf}.`
+    : `IslandHero: your request ${r.code} was marked as completed by ${council}. If you still need help, ask again.`);
 }
 
 type Notification = { request_id: number; hero_id: number; chat_id: string; message_id: number };
@@ -233,6 +269,18 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
   if (u.message?.text) {
     const chatId = String(u.message.chat.id);
     const text = u.message.text.trim();
+    // a council coordinator linking Telegram for unanswered requests (QR on the council dashboard)
+    const cm = /^\/start\s+council_([A-Za-z0-9_-]+)/.exec(text);
+    if (cm) {
+      const member = db().prepare("SELECT m.*, c.name AS council FROM council_members m JOIN councils c ON c.id = m.council_id WHERE m.start_token = ?").get(cm[1]) as { council_id: number; phone: string; name: string; council: string } | undefined;
+      if (!member) {
+        await sendMessage(chatId, "This link is not valid any more. Open the council dashboard on the IslandHero website and scan the new code.");
+        return;
+      }
+      db().prepare("UPDATE council_members SET chat_id = ? WHERE council_id = ? AND phone = ?").run(chatId, member.council_id, member.phone);
+      await sendMessage(chatId, `Welcome, <b>${e(member.name)}</b>. You will get requests on ${e(member.council)}'s places that no Hero has accepted in time, here in this chat.`);
+      return;
+    }
     const m = /^\/start(?:\s+hero_([A-Za-z0-9_-]+))?/.exec(text);
     if (m && m[1]) {
       const hero = db().prepare("SELECT * FROM heroes WHERE start_token = ?").get(m[1]) as HeroRow | undefined;

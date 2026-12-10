@@ -104,6 +104,21 @@ Heroes choose how they help when they join: **in person** (on their island) and/
 
 Roles are self-declared and shown that way; nobody checks them yet.
 
+### Island councils
+
+At `/council`, a council registers with its name, official email, the islands and areas it covers, and a first coordinator (who confirms their phone by SMS code). It gets a reference like `C-1001` and is told to email `COUNCIL_APPROVAL_EMAIL` from its official address. After checking that email, an admin approves it on the server:
+
+```bash
+npm run council -- list            # councils and the email each must write from
+npm run council -- show C-1001     # places, coordinators, numbers
+npm run council -- approve C-1001  # texts the first coordinator a link to the dashboard
+npm run council -- reject C-1001
+```
+
+Approved councils get a dashboard of requests on their places from the last 7 days, with the details the accepting Hero gets (phone, house or landmark, who is with them). Coordinators can send a request to a chosen Hero on Telegram, put an accepted request back to open, mark it done, close it as a duplicate of another (the person is told by SMS), download a CSV of the last 30 days, add coordinators, and list public **focal point** and **taskforce** numbers, which are shown on the request page of anyone asking for help on their places. Hero phone numbers are never shown to councils.
+
+Coordinators link Telegram by scanning a QR code on the dashboard. Requests nobody accepts in time then go to them; where no council covers a place, they go to `ESCALATION_CHAT_ID` as before. Code in `src/lib/council.ts`, `src/app/api/council` and `src/components/CouncilApp.tsx`.
+
 ### Weather alert banner
 
 During a storm, show the official Maldives Meteorological Service alert at the top of every page. Copy the level and wording from the Met Service; never write your own forecast.

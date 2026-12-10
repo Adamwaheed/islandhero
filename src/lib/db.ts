@@ -32,6 +32,8 @@ export type RequestRow = {
   escalated_at: number | null;
   /** 0 normal · 1 posted during a red alert, in-person Heroes not alerted yet · 2 released after the storm eased */
   storm: number;
+  /** set when a council marked this as a duplicate of another request (code) */
+  merged_into: string | null;
 };
 
 export type HeroRow = {
@@ -140,6 +142,40 @@ CREATE TABLE IF NOT EXISTS alerts (
   created_at INTEGER NOT NULL,
   cleared_at INTEGER
 );
+-- island councils: sign up on /council, approved by an IslandHero admin with: npm run council -- approve C-1001
+CREATE TABLE IF NOT EXISTS councils (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
+-- the places a council covers (one council can cover several)
+CREATE TABLE IF NOT EXISTS council_areas (
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  area TEXT NOT NULL,
+  PRIMARY KEY (council_id, area)
+);
+-- coordinators: sign in with their phone; Telegram linked with /start council_<token> for escalations
+CREATE TABLE IF NOT EXISTS council_members (
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  phone TEXT NOT NULL,
+  name TEXT NOT NULL,
+  start_token TEXT NOT NULL UNIQUE,
+  chat_id TEXT,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (council_id, phone)
+);
+-- public contact numbers: focal points and taskforce, shown to people asking for help on the council's places
+CREATE TABLE IF NOT EXISTS council_contacts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  kind TEXT NOT NULL,
+  label TEXT NOT NULL,
+  phone TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sms_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   phone TEXT NOT NULL,
@@ -166,6 +202,8 @@ function migrate(conn: Database.Database) {
   if (!reqCols.includes("place")) conn.exec("ALTER TABLE requests ADD COLUMN place TEXT NOT NULL DEFAULT ''");
   for (const col of ["reminded_at", "nudged_at", "escalated_at"]) if (!reqCols.includes(col)) conn.exec(`ALTER TABLE requests ADD COLUMN ${col} INTEGER`);
   if (!reqCols.includes("storm")) conn.exec("ALTER TABLE requests ADD COLUMN storm INTEGER NOT NULL DEFAULT 0");
+  // a duplicate merged by a council points at the request it was merged into (its status becomes cancelled)
+  if (!reqCols.includes("merged_into")) conn.exec("ALTER TABLE requests ADD COLUMN merged_into TEXT");
   const heroCols = (conn.prepare("PRAGMA table_info(heroes)").all() as { name: string }[]).map((c) => c.name);
   if (!heroCols.includes("in_person")) conn.exec("ALTER TABLE heroes ADD COLUMN in_person INTEGER NOT NULL DEFAULT 1");
   if (!heroCols.includes("by_phone")) conn.exec("ALTER TABLE heroes ADD COLUMN by_phone INTEGER NOT NULL DEFAULT 0");

@@ -1,4 +1,5 @@
 import { isRed, releaseHeld, remindHeroes } from "./bot";
+import { coordinatorChats } from "./council";
 import { db, now, type RequestRow } from "./db";
 import { sendSmsSafe } from "./sms";
 import { sendMessage } from "./telegram";
@@ -25,12 +26,16 @@ export const settings = () => ({
 
 const MAX_AGE = 24 * 3600_000; // older requests are left alone
 
-/** Send the request to the coordinator chat, if one is set. Returns true if it was sent. */
+/**
+ * Send the request to the coordinators of the council covering its place (linked on Telegram), or, if there
+ * are none, to the single coordinator chat ESCALATION_CHAT_ID. Returns true if anyone was sent it.
+ */
 export async function toCoordinator(r: RequestRow, why: string): Promise<boolean> {
-  const { chat } = settings();
-  if (!chat) return false;
+  const council = coordinatorChats(r);
+  const chats = council.length ? council : settings().chat ? [settings().chat] : [];
+  if (!chats.length) return false;
   const waited = Math.round((now() - r.created_at) / 60000);
-  await sendMessage(
+  for (const chat of chats) await sendMessage(
     chat,
     `🆘 <b>${e(r.code)} needs a coordinator</b> — ${e(why)}\n` +
       `${e(r.category)} · ${e(r.area)} · waiting ${waited} min${r.urgency ? ` · urgency: ${e(r.urgency)}` : ""}\n` +
