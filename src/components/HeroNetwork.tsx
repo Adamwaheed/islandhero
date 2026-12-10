@@ -3,7 +3,10 @@ import * as d3 from "d3";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { NetworkData } from "@/lib/queries";
-import { useT } from "./Lang";
+import { useLang, useT } from "./Lang";
+
+/** The page is in a right-to-left language (Dhivehi): the headline sits on the right, so the drawing keeps left. */
+const isRtl = () => typeof document !== "undefined" && document.documentElement.dir === "rtl";
 
 /*
  * Disjoint force-directed graph: one cluster per location, no links between locations.
@@ -21,7 +24,7 @@ type L = d3.SimulationLinkDatum<N>;
 /**
  * variant "panel" (default): the dark card with counts and a legend.
  * variant "banner": just the graph, filling its parent (the /hero page banner). On wide screens the clusters keep to
- * the right ~55% so the headline on the left stays clear; `waiting` adds places with no Hero yet as dashed rings.
+ * the right ~55% so the headline on the left stays clear (the left ~55% in Dhivehi, where the headline is on the right); `waiting` adds places with no Hero yet as dashed rings.
  */
 export default function HeroNetwork({ initial, variant = "panel", waiting = [] }: { initial: NetworkData; variant?: "panel" | "banner"; waiting?: string[] }) {
   const banner = variant === "banner";
@@ -32,7 +35,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
   const me = useRef<number | null>(null);
   const pending = useRef(new Set<string>()); // places where someone is waiting: their clusters blink
   const box = useRef<HTMLDivElement>(null);
-  const state = useRef<{ nodes: N[]; links: L[]; byId: Map<string, N>; sim?: d3.Simulation<N, L>; redraw?: () => void }>({
+  const state = useRef<{ nodes: N[]; links: L[]; byId: Map<string, N>; sim?: d3.Simulation<N, L>; redraw?: () => void; tune?: () => void }>({
     nodes: [], links: [], byId: new Map(),
   });
 
@@ -57,11 +60,12 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
 
     const slot = (g: string): [number, number] => {
       const areas = areasRef(), i = Math.max(0, areas.indexOf(g));
-      // banner on a wide screen: keep clusters in the right part, clear of the headline
+      // banner on a wide screen: keep clusters in the right part, clear of the headline (left part in Dhivehi)
       const x0 = banner && W >= 900 ? 0.44 : 0, RW = W * (1 - x0);
       const cols = RW >= 900 ? 4 : RW >= 560 ? 3 : 2, rows = Math.max(1, Math.ceil(areas.length / cols));
       const c = i % cols, r = Math.floor(i / cols), off = (r % 2 ? 0.18 : -0.18) * (cols >= 3 ? 1 : 0.5);
-      const fx = x0 + ((c + 0.5 + off) / cols) * (1 - x0); // 0..1 across the whole width
+      const fxLtr = x0 + ((c + 0.5 + off) / cols) * (1 - x0); // 0..1 across the whole width
+      const fx = isRtl() ? 1 - fxLtr : fxLtr; // mirrored when the page reads right to left
       return [(fx - 0.5) * W, ((r + 0.5) / rows - 0.5) * (H - 40) + 14];
     };
 
@@ -82,8 +86,8 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       if (banner) {
         // Observable's "disjoint force-directed graph": default link and charge forces, and forceX/forceY pulling every
         // component toward one centre so the separate clusters float together. On a wide screen that centre sits to
-        // the right of the headline.
-        const cx = W >= 900 ? W * 0.22 : 0;
+        // the right of the headline (to its left in Dhivehi, where the headline is on the right).
+        const cx = W >= 900 ? (isRtl() ? -1 : 1) * W * 0.22 : 0;
         (sim.force("link") as d3.ForceLink<N, L>).distance(30).strength((l) => 1 / Math.min(count(l.source as N), count(l.target as N)));
         (sim.force("charge") as d3.ForceManyBody<N>).strength(-30).distanceMax(Infinity);
         (sim.force("collide") as d3.ForceCollide<N>).radius(0);
@@ -213,10 +217,19 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
       labelSel.attr("x", (d) => d.x!).attr("y", (d) => (d.waiting ? d.y! + 30 : d.y! - 16));
     });
 
+    s.tune = tune; // re-run when the language changes (below), so the dots drift to the other side
     const ro = new ResizeObserver(tune);
     ro.observe(el);
     return () => { ro.disconnect(); sim.stop(); anim?.stop(); svg.remove(); };
   }, []);
+
+  // switching between English and Dhivehi mirrors the page without remounting: move the clusters to the free side
+  const lang = useLang();
+  useEffect(() => {
+    // the new dir="rtl"/"ltr" is on <html> once React has rendered, so wait a frame before measuring
+    const id = requestAnimationFrame(() => state.current.tune?.());
+    return () => cancelAnimationFrame(id);
+  }, [lang]);
 
   // merge data into the graph
   useEffect(() => {
