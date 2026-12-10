@@ -52,7 +52,13 @@ header.top nav { display: flex; gap: 4px; margin-inline-start: auto; overflow-x:
 header.top nav a { flex: none; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px; border-radius: 999px; }
 header.top nav a:hover { background: var(--alt); }
 header.top nav a.cta { background: var(--brand); color: var(--on-brand); }
-@media (max-width: 600px) { header.top nav a { padding: 10px 8px; font-size: 14px; } header.top nav a.hide-sm { display: none; } }
+/* phones: the menu moves to its own row under the logo, so every link is visible without sideways scrolling */
+@media (max-width: 600px) {
+  header.top .in { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  header.top nav { width: 100%; margin-inline-start: 0; overflow-x: visible; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+  header.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 14px; }
+  header.top nav a.hide-sm { display: none; }
+}
 
 /* ask */
 .askb { background: linear-gradient(var(--brand-s), var(--bg) 70%); padding-top: clamp(20px, 3vw, 40px); }
