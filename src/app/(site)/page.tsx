@@ -1,5 +1,6 @@
 import AskForm from "@/components/AskForm";
 import RecentRequests from "@/components/RecentRequests";
+import ShareButtons from "@/components/ShareButtons";
 import WideNetwork from "@/components/WideNetwork";
 import { listAreaOptions } from "@/lib/db";
 import { heroStats, networkData, publicFeed } from "@/lib/queries";
@@ -32,6 +33,7 @@ export default function Home() {
             </ol>
           </section>
           <RecentRequests initial={publicFeed()} />
+          <ShareButtons />
         </div>
       </div>
       <WideNetwork initial={networkData()} />
