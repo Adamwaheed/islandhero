@@ -59,7 +59,7 @@ export default function AdminBoard({ initial, me }: { initial: AdminRequest[]; m
   const move = async (id: number, status: Status) => {
     const before = rows.find((r) => r.id === id);
     if (!before || before.status === status) return;
-    if (status === "open" && before.heroId && !confirm(`Reopen ${before.code}? ${before.hero} is unassigned and every Hero is alerted again.`)) return;
+    if (status === "open" && before.heroId && !confirm(`Reopen ${before.code}? ${before.hero} is unassigned and the Heroes on ${before.area} are alerted again.`)) return;
     if (status === "cancelled" && !confirm(`Close ${before.code}? Heroes can no longer accept it.`)) return;
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status } : r)));
     try {

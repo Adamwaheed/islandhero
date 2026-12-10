@@ -34,7 +34,7 @@ const EASY = [
 
 const FAQ = [
   { q: "Do I need training or experience?", a: "No. Most requests are everyday help — a ride, a delivery, a pair of hands. If something needs a professional, the right thing to do is call 102, 118 or 119 and stay with the person." },
-  { q: "What if I can't help with a request?", a: "Tap Not possible or ignore it. The request goes to every Hero, and the first one who can, takes it. There's no penalty and no minimum." },
+  { q: "What if I can't help with a request?", a: "Tap Not possible or ignore it. The request goes to every Hero on that island, and the first one who can, takes it. There's no penalty and no minimum." },
   { q: "Who sees my phone number?", a: "Nobody on the website. When you accept a request you get the person's number in Telegram and you call them. Only your nickname and island are shown to others." },
   { q: "How much time does it take?", a: "Joining takes about a minute. Each alert takes seconds to answer. How often you help is entirely up to you." },
   { q: "Does it cost anything?", a: "No. IslandHero is free for Heroes and for the people asking for help, and it's open source." },

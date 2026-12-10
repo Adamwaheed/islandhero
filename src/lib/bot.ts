@@ -33,9 +33,9 @@ const heroLabel = (h: HeroRow) => `${h.nickname} from ${h.area}`;
 
 /* ------------------------------------------------------------------ broadcast */
 
-/** Send a new request to every Hero who has linked Telegram. */
+/** Send a new request to the Heroes of that island or resort (only those who have linked Telegram). */
 export async function broadcastRequest(r: RequestRow): Promise<number> {
-  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL").all() as HeroRow[])
+  const heroes = (db().prepare("SELECT * FROM heroes WHERE chat_id IS NOT NULL AND area = ?").all(r.area) as HeroRow[])
     // with a real bot, skip simulator / sample Heroes — Telegram can't reach them
     .filter((h) => telegramIsSimulated() || isRealChat(h.chat_id!));
   const save = db().prepare(
@@ -150,8 +150,8 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
         `Welcome to IslandHero, <b>${e(hero.nickname)}</b>. You are now a Hero for ${e(hero.area)}.\n\n` +
           `When someone asks for help you will get a message here with two buttons: <b>I can help</b> or <b>Not possible</b>.`,
       );
-      // Catch up on requests still waiting for someone
-      const open = db().prepare("SELECT * FROM requests WHERE status = 'open' ORDER BY created_at DESC LIMIT 5").all() as RequestRow[];
+      // Catch up on requests from their island that are still waiting for someone
+      const open = db().prepare("SELECT * FROM requests WHERE status = 'open' AND area = ? ORDER BY created_at DESC LIMIT 5").all(hero.area) as RequestRow[];
       const save = db().prepare("INSERT OR REPLACE INTO notifications (request_id, hero_id, chat_id, message_id) VALUES (?, ?, ?, ?)");
       for (const r of open.reverse()) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
       return;

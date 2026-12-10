@@ -43,7 +43,7 @@ export default function RequestStatus({ code }: { code: string }) {
       <ol className="tl">
         <li className="on">
           <span className="dot" />
-          <span><b>Posted and verified</b><br /><span className="muted small">Sent to {r.alerted} Heroes on Telegram · {t(r.createdAt)}</span></span>
+          <span><b>Posted and verified</b><br /><span className="muted small">{r.alerted ? `Sent to ${r.alerted} ${r.alerted === 1 ? "Hero" : "Heroes"} on ${r.area} · ` : `No Heroes on ${r.area} yet. If it is urgent, please call the numbers below · `}{t(r.createdAt)}</span></span>
         </li>
         <li className={r.status === "open" ? "now" : "on"}>
           <span className="dot" />
