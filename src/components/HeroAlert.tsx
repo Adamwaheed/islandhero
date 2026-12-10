@@ -1,11 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ago, api } from "@/lib/client";
+import { useT } from "./Lang";
 
-type State = { code: string; text: string; category: string; area: string; createdAt: number; status: string; mine: boolean; declined: boolean; message?: string };
+type State = { code: string; text: string; category: string; area: string; createdAt: number; status: string; mine: boolean; declined: boolean; urgency?: string | null; needs?: string; message?: string };
 
 /** One request, for the Hero it was sent to. While it is on screen it tells the server, so admins know someone is looking. */
 export default function HeroAlert({ token, initial }: { token: string; initial: State }) {
+  const t = useT();
   const [r, setR] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -37,6 +39,8 @@ export default function HeroAlert({ token, initial }: { token: string; initial: 
       <h1 style={{ fontSize: 28, margin: "8px 0 20px", overflowWrap: "anywhere" }}>{r.text}</h1>
       {r.status === "open" ? (
         <>
+          {r.urgency && t.urgency[r.urgency] && <p><span className={`pill urg-${r.urgency}`}>{t.urgency[r.urgency]}</span></p>}
+          {r.needs && <p className="muted">{t.ask.withH} {r.needs.split(",").map((n) => t.ask.with[n] ?? n).join(", ")}</p>}
           {r.declined && <p className="muted">You said not possible. You can still change your mind.</p>}
           <div className="row">
             <button className="btn teal" disabled={busy} onClick={() => answer("accept")}>I can help</button>

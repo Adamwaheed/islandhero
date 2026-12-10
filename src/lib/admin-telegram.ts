@@ -155,10 +155,18 @@ export function toggleAlerts(chatId: string): string {
   return t.alerts ? "Alerts are off. You can turn them on again any time with /alerts." : "Alerts are on. You get a message for every new request.";
 }
 
+/** A message to every subscribed admin, with a button to open the request. Returns how many got it. */
+export async function tellAdmins(text: string, requestId: number): Promise<number> {
+  const to = (db().prepare(`${SELECT} WHERE alerts = 1`).all() as Linked[]).filter((t) => isAdmin(t.adminId) && (telegramIsSimulated() || isRealChat(t.chatId)));
+  const kb: Keyboard | undefined = linkable() ? [[{ text: "Open", url: `${site()}/admin/requests/${requestId}` }]] : undefined;
+  let sent = 0;
+  for (const t of to) {
+    try { await sendMessage(t.chatId, text, kb); sent++; } catch (err) { console.warn(`message to admin ${t.adminId} failed`, err); }
+  }
+  return sent;
+}
+
 /** Tell every subscribed admin about a new request. Never holds up or breaks the alert to Heroes. */
 export async function alertAdmins(r: RequestRow, sentToHeroes: number): Promise<void> {
-  const to = (db().prepare(`${SELECT} WHERE alerts = 1`).all() as Linked[]).filter((t) => isAdmin(t.adminId) && (telegramIsSimulated() || isRealChat(t.chatId)));
-  const text = `<b>New request ${e(r.code)}</b>\n${e(r.category)} · ${e(r.area)}\n\n${e(r.text)}\n\n${sentToHeroes ? `Sent to ${sentToHeroes} ${sentToHeroes === 1 ? "Hero" : "Heroes"}.` : "<b>No Hero could be alerted.</b>"}`;
-  const kb: Keyboard | undefined = linkable() ? [[{ text: "Open", url: `${site()}/admin/requests/${r.id}` }]] : undefined;
-  for (const t of to) await sendMessage(t.chatId, text, kb).catch((err) => console.warn(`alert to admin ${t.adminId} failed`, err));
+  await tellAdmins(`<b>New request ${e(r.code)}</b>\n${e(r.category)} · ${e(r.area)}\n\n${e(r.text)}\n\n${sentToHeroes ? `Sent to ${sentToHeroes} ${sentToHeroes === 1 ? "Hero" : "Heroes"}.` : "<b>No Hero could be alerted.</b>"}`, r.id);
 }

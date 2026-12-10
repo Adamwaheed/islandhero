@@ -71,7 +71,7 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 
 ### Privacy
 
-The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. Heroes are shown by nickname and location only.
+The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. The same goes for the optional house or landmark. "Who is with you" (children, older people, …) goes to Heroes on Telegram but never to public pages; "how soon" is public so the list can show the most urgent first. Heroes are shown by nickname and location only.
 
 ### Admin board
 
@@ -130,6 +130,54 @@ Every SMS code costs money, so `/api/otp` has layered limits (see `LIMITS` in `s
 - 5 tries per code, and 20 wrong codes an hour per address
 
 The limits are checked and the code is recorded in one synchronous step, so a burst of parallel calls can't slip past them. Blocked attempts are logged as `[otp blocked]`.
+
+### Languages (English and Dhivehi)
+
+All interface text lives in `src/lib/i18n/en.ts` and `src/lib/i18n/dv.ts`. TypeScript fails the build if a key is missing from either file, so add new text to both. The header button switches language and remembers it in a `lang` cookie; the server renders the page in that language, right to left for Dhivehi.
+
+- **Dhivehi wording** is a draft that needs a native speaker's review before going live. Edit only the text in `dv.ts`.
+- **Server error messages** stay in English in the API; `SERVER_ERRORS` (en.ts) and `DV_SERVER_ERRORS` (dv.ts) map them for the browser. Add any new message to both lists.
+- **Font:** Faruma when the visitor's device has it, otherwise Noto Sans Thaana (SIL Open Font License, `public/fonts/noto-sans-thaana`). Faruma itself is not served: the copy we were offered carries a copyright line and no licence.
+- **Not translated yet:** Telegram alerts and SMS (a Thaana SMS fits about 70 characters instead of 160, so it costs more), and island names.
+
+### Phone helpers, red warnings and escalation
+
+Heroes choose how they help when they join: **in person** (on their island) and/or **by phone** (from anywhere), with an optional self-declared role (counsellor, doctor, nurse / health worker, psychologist, pharmacist, social worker, story teller for children, Islamic sheikh) and the languages they can help in (Dhivehi, English, Bengali, Hindi, Nepali). To add a role or language: `ROLES`/`LANGS` and `ROLE_WORD` in `src/lib/heroes.ts`, plus the labels in `src/lib/i18n/en.ts` and `dv.ts`. In Telegram, `/phone` and `/inperson` switch each on or off and `/status` shows both.
+
+- **Normal times:** a request goes to the Heroes of that island. "Someone to talk to" goes to phone helpers anywhere; "Story for a child" goes to story tellers, then other phone helpers. Where there are none, both go to the Heroes of that island.
+- **Red warning** (set in the admin area, under Weather): new requests go to phone helpers only, with "don't go outside, call them now". They are held for in-person Heroes and sent to them, marked "the storm has eased", within a minute of the warning dropping below red.
+- **Nobody accepts** (checked every minute, see `src/lib/escalation.ts`): a reminder to the Heroes after `ESCALATE_REMIND_MIN`, an SMS to the person after `ESCALATE_SMS_MIN`, and after `ESCALATE_COORD_MIN` the request goes to the island council's coordinators, else the chat `ESCALATION_CHAT_ID`, else the admins with Telegram alerts on. Requests from before this was added are left alone. If nobody could be alerted at all, the coordinator gets it straight away.
+
+Roles are self-declared and shown that way; nobody checks them yet.
+
+### Island councils
+
+At `/council`, a council registers with its name, official email, the islands and areas it covers, and a first coordinator (who confirms their phone by SMS code). It gets a reference like `C-1001` and is told to email `COUNCIL_APPROVAL_EMAIL` from its official address. After checking that email, a super admin approves it:
+
+```bash
+# On the live site, super admins do this in the admin area, under Councils. From a checkout:
+npm run council -- list            # councils and the email each must write from
+npm run council -- show C-1001     # places, coordinators, numbers
+npm run council -- approve C-1001  # texts the first coordinator a link to the dashboard
+npm run council -- reject C-1001
+```
+
+Approved councils get a dashboard of requests on their places from the last 7 days, with the details the accepting Hero gets (phone, house or landmark, who is with them). Coordinators can send a request to a chosen Hero on Telegram, put an accepted request back to open, mark it done, close it as a duplicate of another (the person is told by SMS), download a CSV of the last 30 days, add coordinators, and list public **focal point** and **taskforce** numbers, which are shown on the request page of anyone asking for help on their places. Hero phone numbers are never shown to councils.
+
+Coordinators link Telegram by scanning a QR code on the dashboard. Requests nobody accepts in time then go to them; where no council covers a place, they go to `ESCALATION_CHAT_ID` as before. Code in `src/lib/council.ts`, `src/app/api/council` and `src/components/CouncilApp.tsx`.
+
+### Weather alert banner
+
+During a storm, show the official Maldives Meteorological Service alert at the top of every page. Copy the level and wording from the Met Service; never write your own forecast.
+
+```bash
+# On the live site, super admins do this in the admin area, under Weather. From a checkout:
+npm run alert -- set red "Cyclone expected tonight. Stay indoors and away from the beach." --shelters "Places the island council has opened"
+npm run alert -- show
+npm run alert -- clear
+```
+
+Levels: `white`, `yellow`, `orange`, `red`. On the server, run it as the app user so it writes to the live database (`DATABASE_PATH` in `/etc/ehee/env`). The banner links to the Met Service and the National Disaster Management Authority.
 
 ### Locations
 

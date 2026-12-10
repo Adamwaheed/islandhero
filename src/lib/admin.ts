@@ -117,6 +117,7 @@ export type AdminRequest = {
   createdAt: number; acceptedAt: number | null; doneAt: number | null; archivedAt: number | null;
   alerted: number; declined: number; messages: number; lastMessageAt: number | null;
   removedAt: number | null; outcome: string | null; outcomeNote: string | null; relayStartedAt: number | null; relayNextAt: number | null; viewing: number;
+  urgency: string | null; needs: string; place: string; storm: number; escalatedAt: number | null; mergedInto: string | null;
   adminChatAt: number | null; chatSmsAt: number | null; lastSender: string | null;
 };
 
@@ -124,7 +125,7 @@ const SELECT = `
 SELECT r.id, r.code, r.text, r.category, r.area, r.phone, r.status,
        h.id AS heroId, h.nickname AS hero, h.area AS heroArea, h.phone AS heroPhone,
        r.created_at AS createdAt, r.accepted_at AS acceptedAt, r.done_at AS doneAt, r.archived_at AS archivedAt,
-       r.removed_at AS removedAt, r.outcome, r.outcome_note AS outcomeNote, r.relay_started_at AS relayStartedAt, r.relay_next_at AS relayNextAt,
+       r.removed_at AS removedAt, r.outcome, r.outcome_note AS outcomeNote, r.urgency, r.needs, r.place, r.storm, r.escalated_at AS escalatedAt, r.merged_into AS mergedInto, r.relay_started_at AS relayStartedAt, r.relay_next_at AS relayNextAt,
        (SELECT COUNT(*) FROM notifications n WHERE n.request_id = r.id AND n.active_at > (CAST(strftime('%s', 'now') AS INTEGER) - 25) * 1000) AS viewing,
        r.admin_chat_at AS adminChatAt, r.chat_sms_at AS chatSmsAt,
        (SELECT sender FROM messages m WHERE m.request_id = r.id AND m.sender != 'system' ORDER BY m.id DESC LIMIT 1) AS lastSender,

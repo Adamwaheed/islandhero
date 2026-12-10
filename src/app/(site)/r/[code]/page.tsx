@@ -1,17 +1,20 @@
 import { notFound } from "next/navigation";
 import RequestStatus from "@/components/RequestStatus";
+import { getDict } from "@/lib/i18n/server";
 import { getPublicRequest } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function TrackPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  if (!getPublicRequest(code)) notFound();
+  const t = await getDict();
+  const request = getPublicRequest(code);
+  if (!request) notFound();
   return (
     <main className="band askb">
       <div className="askw">
-        <div className="card strong"><RequestStatus code={code} /></div>
-        <p className="sos">Life in danger? Call <b>102 ambulance</b> · <b>118 fire</b> · <b>119 police</b> · <b>191 coast guard</b></p>
+        <div className="card strong"><RequestStatus code={code} initial={request} /></div>
+        <p className="sos">{t.sos.short} <b>{t.sos.ambulance}</b> · <b>{t.sos.fire}</b> · <b>{t.sos.police}</b> · <b>{t.sos.coast}</b></p>
       </div>
     </main>
   );

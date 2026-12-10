@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminRequest } from "@/lib/admin";
 import type { HeroAlertInfo } from "@/lib/dispatch";
 import { ago } from "@/lib/client";
+import { en } from "@/lib/i18n/en";
 import { outcomeText } from "@/lib/outcomes";
 import { useAdmin } from "./AdminShell";
 import AdminHeroes from "./AdminHeroes";
@@ -76,6 +77,7 @@ export default function AdminRequestView({ id }: { id: number }) {
             <p className="ad-meta"><b>{r.code}</b> {r.category} · {r.area} · posted {ago(r.createdAt)}</p>
             <h1>{r.text}</h1>
           </div>
+          {r.status === "open" && r.storm === 1 && <p className="ad-err" role="status">Red warning: only Heroes who help by phone were alerted. The rest are alerted when you lower the warning.</p>}
           {r.removedAt && (
             <div className="ad-gone" role="status">
               <p><b>Removed from the website.</b> Only admins can see it.</p>
@@ -102,6 +104,13 @@ export default function AdminRequestView({ id }: { id: number }) {
             <section className="ad-box">
               <h2>Asked for help</h2>
               <div><strong>{pretty(r.phone)}</strong><span className="muted">{r.area}</span></div>
+              {(r.urgency || r.needs || r.place) && (
+                <div className="ad-more">
+                  {r.urgency && <span>How soon: <b>{en.ask.urg[r.urgency] ?? r.urgency}</b></span>}
+                  {r.needs && <span>With them: <b>{r.needs.split(",").map((n) => en.ask.with[n] ?? n).join(", ")}</b></span>}
+                  {r.place && <span>House or landmark: <b>{r.place}</b></span>}
+                </div>
+              )}
               <a className="btn" href={`tel:${r.phone}`}>Call requester</a>
             </section>
             <section className="ad-box">

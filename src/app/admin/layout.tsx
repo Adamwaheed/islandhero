@@ -1,5 +1,6 @@
 import AdminShell from "@/components/admin/AdminShell";
 import { adminPhone, adminRequests, isSuper } from "@/lib/admin";
+import { councilsPending } from "@/lib/council";
 import { groupsUnread } from "@/lib/groups";
 import { heroesUnread } from "@/lib/hero-chat";
 import { adminName } from "@/lib/admin-name";
@@ -17,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!admin) {
     const phone = await sessionPhone();
     return (
-      <main className="ad-gate">
+      <main className="ad-gate" lang="en" dir="ltr">
         <div className="card strong pane">
           <h1>IslandHero admin</h1>
           <p className="muted">
@@ -33,5 +34,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
     );
   }
-  return <AdminShell initial={adminRequests()} unread={heroesUnread()} groupUnread={groupsUnread()} me={adminName(admin)} owner={isSuper(admin)}>{children}</AdminShell>;
+  return <AdminShell initial={adminRequests()} unread={heroesUnread()} groupUnread={groupsUnread()} councils={councilsPending()} me={adminName(admin)} owner={isSuper(admin)}>{children}</AdminShell>;
 }

@@ -13,7 +13,7 @@ export type RequestRow = {
   code: string;
   text: string;
   category: string;
-  category_by: "ai" | "keywords";
+  category_by: "ai" | "keywords" | "person";
   area: string;
   phone: string;
   status: "open" | "accepted" | "done" | "cancelled";
@@ -29,6 +29,20 @@ export type RequestRow = {
   removed_at: number | null;
   outcome: string | null;
   outcome_note: string | null;
+  /** "now" | "hours" | "today", or null when the person didn't say */
+  urgency: string | null;
+  /** who is with them, comma-separated (children,elderly,disabled,unwell); Telegram only */
+  needs: string;
+  /** house or landmark; sent only to the Hero who accepts */
+  place: string;
+  /** escalation steps already done (see lib/escalation.ts) */
+  reminded_at: number | null;
+  nudged_at: number | null;
+  escalated_at: number | null;
+  /** 0 normal · 1 posted during a red alert, in-person Heroes not alerted yet · 2 released after the storm eased */
+  storm: number;
+  /** set when a council marked this as a duplicate of another request (code) */
+  merged_into: string | null;
 };
 
 export type HeroRow = {
@@ -42,6 +56,14 @@ export type HeroRow = {
   created_at: number;
   paused_at: number | null;
   removed_at: number | null;
+  /** 1 = will go out and help on their island */
+  in_person: number;
+  /** 1 = helps by phone, from anywhere (still alerted during a red alert) */
+  by_phone: number;
+  /** self-declared: counsellor | doctor | nurse | psychologist | "" */
+  role: string;
+  /** languages they can help in by phone, comma-separated: dv,en */
+  langs: string;
 };
 
 const SCHEMA = `
@@ -200,6 +222,49 @@ CREATE TABLE IF NOT EXISTS sms_blast_sends (
   PRIMARY KEY (blast_id, phone)
 );
 CREATE INDEX IF NOT EXISTS sms_blast_sends_status ON sms_blast_sends(status);
+-- weather alert shown across the site (set in the admin area, or with npm run alert); only the newest uncleared row is shown
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  level TEXT NOT NULL,
+  message TEXT NOT NULL,
+  shelters TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  cleared_at INTEGER
+);
+-- island councils: sign up on /council, approved by a super admin
+CREATE TABLE IF NOT EXISTS councils (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
+-- the places a council covers (one council can cover several)
+CREATE TABLE IF NOT EXISTS council_areas (
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  area TEXT NOT NULL,
+  PRIMARY KEY (council_id, area)
+);
+-- coordinators: sign in with their phone; Telegram linked with /start council_<token> for escalations
+CREATE TABLE IF NOT EXISTS council_members (
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  phone TEXT NOT NULL,
+  name TEXT NOT NULL,
+  start_token TEXT NOT NULL UNIQUE,
+  chat_id TEXT,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (council_id, phone)
+);
+-- public contact numbers: focal points and taskforce, shown to people asking for help on the council's places
+CREATE TABLE IF NOT EXISTS council_contacts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  kind TEXT NOT NULL,
+  label TEXT NOT NULL,
+  phone TEXT NOT NULL
+);
 -- admins added from the admin area; the super admins in ADMIN_PHONES are not stored here
 CREATE TABLE IF NOT EXISTS admins (
   phone TEXT PRIMARY KEY,
@@ -242,6 +307,21 @@ function migrate(conn: Database.Database) {
   if (!heroCols.includes("terms_version")) conn.exec("ALTER TABLE heroes ADD COLUMN terms_version TEXT");
   if (!heroCols.includes("terms_accepted_at")) conn.exec("ALTER TABLE heroes ADD COLUMN terms_accepted_at INTEGER");
   if (!heroCols.includes("group_muted")) conn.exec("ALTER TABLE heroes ADD COLUMN group_muted INTEGER NOT NULL DEFAULT 0");
+  if (!reqCols.includes("urgency")) conn.exec("ALTER TABLE requests ADD COLUMN urgency TEXT");
+  if (!reqCols.includes("needs")) conn.exec("ALTER TABLE requests ADD COLUMN needs TEXT NOT NULL DEFAULT ''");
+  if (!reqCols.includes("place")) conn.exec("ALTER TABLE requests ADD COLUMN place TEXT NOT NULL DEFAULT ''");
+  if (!reqCols.includes("escalated_at")) {
+    for (const col of ["reminded_at", "nudged_at", "escalated_at"]) if (!reqCols.includes(col)) conn.exec(`ALTER TABLE requests ADD COLUMN ${col} INTEGER`);
+    // requests from before escalation existed count as done, so turning it on doesn't text everyone at once
+    conn.exec("UPDATE requests SET reminded_at = created_at, nudged_at = created_at, escalated_at = created_at");
+  }
+  if (!reqCols.includes("storm")) conn.exec("ALTER TABLE requests ADD COLUMN storm INTEGER NOT NULL DEFAULT 0");
+  // a duplicate merged by a council points at the request it was merged into (its status becomes cancelled)
+  if (!reqCols.includes("merged_into")) conn.exec("ALTER TABLE requests ADD COLUMN merged_into TEXT");
+  if (!heroCols.includes("in_person")) conn.exec("ALTER TABLE heroes ADD COLUMN in_person INTEGER NOT NULL DEFAULT 1");
+  if (!heroCols.includes("by_phone")) conn.exec("ALTER TABLE heroes ADD COLUMN by_phone INTEGER NOT NULL DEFAULT 0");
+  if (!heroCols.includes("role")) conn.exec("ALTER TABLE heroes ADD COLUMN role TEXT NOT NULL DEFAULT ''");
+  if (!heroCols.includes("langs")) conn.exec("ALTER TABLE heroes ADD COLUMN langs TEXT NOT NULL DEFAULT ''");
   // how it was resolved, for the public (see outcomes.ts)
   if (!reqCols.includes("outcome")) conn.exec("ALTER TABLE requests ADD COLUMN outcome TEXT");
   if (!reqCols.includes("outcome_note")) conn.exec("ALTER TABLE requests ADD COLUMN outcome_note TEXT");

@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { NetworkData } from "@/lib/queries";
+import { useT } from "./Lang";
 
 /*
  * Disjoint force-directed graph: one cluster per location, no links between locations.
@@ -24,6 +25,9 @@ type L = d3.SimulationLinkDatum<N>;
  */
 export default function HeroNetwork({ initial, variant = "panel", waiting = [] }: { initial: NetworkData; variant?: "panel" | "banner"; waiting?: string[] }) {
   const banner = variant === "banner";
+  const t = useT();
+  const tRef = useRef(t); // the drawing code runs outside React renders, so it reads the words from here
+  tRef.current = t;
   const [data, setData] = useState(initial);
   const me = useRef<number | null>(null);
   const pending = useRef(new Set<string>()); // places where someone is waiting: their clusters blink
@@ -132,7 +136,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
         d3.select(this).style("--hop-at", `${i * 0.5}s`).style("--hop-all", `${Math.max(3, size.get(d.group)! * 0.5)}s`)
           .style("--dot", !banner && d.hub ? "#1b2430" : color(d.group)).style("--rim", banner ? "#fff" : d.hub ? color(d.group) : "#1b2430");
       });
-      nodeSel.select("title").text((d) => banner ? "" : (d.waiting ? `${d.label} · waiting for its first Hero` : d.hub ? `${d.label} · ${s.nodes.filter((m) => !m.hub && m.group === d.group).length} heroes` : `${d.label} · ${d.group}${d.linked ? "" : " · not on Telegram yet"}`));
+      nodeSel.select("title").text((d) => banner ? "" : (d.waiting ? `${d.label} · ${tRef.current.net.waitingFirst}` : d.hub ? `${d.label} · ${tRef.current.net.count(s.nodes.filter((m) => !m.hub && m.group === d.group).length)}` : `${d.label} · ${d.group}${d.linked ? "" : ` · ${tRef.current.net.notOnTg}`}`));
       labelSel = gT.selectAll<SVGTextElement, N>("text").data(banner ? [] : s.nodes.filter((d) => d.hub), (d) => d.id).join("text")
         .attr("text-anchor", "middle").attr("class", (d) => (d.waiting ? "wl" : null)).text((d) => d.label);
       sim.nodes(s.nodes);
@@ -146,7 +150,7 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
     const tipName = tip.append("text").attr("class", "cn").attr("text-anchor", "middle");
     const tipSub = tip.append("text").attr("class", "cs").attr("text-anchor", "middle").attr("dy", 18);
     let near: N | null = null;
-    const heroes = (n: number, g: string) => (n === 1 ? "1 Hero" : `${n} Heroes`) + (pending.current.has(g) ? " · help needed now" : "");
+    const heroes = (n: number, g: string) => tRef.current.net.count(n) + (pending.current.has(g) ? ` · ${tRef.current.x.needNow}` : "");
     const centre = (g: string) => {
       const m = s.nodes.filter((n) => n.group === g);
       return [d3.mean(m, (n) => n.x!) ?? 0, d3.mean(m, (n) => n.y!) ?? 0, m] as const;
@@ -247,26 +251,26 @@ export default function HeroNetwork({ initial, variant = "panel", waiting = [] }
   }, [data, waiting]);
 
   if (banner)
-    return <div className="fig banner" ref={box} aria-label="Every Hero as a dot, one cluster per island; hover a dot for its name, drag it to move it." />;
+    return <div className="fig banner" ref={box} dir="ltr" aria-label={t.net.bannerLabel} />;
 
   return (
     <div className="cl">
       <div className="hd">
         <div className="st">
-          <span><b>{data.heroes.length}</b>heroes</span>
-          <span><b>{data.areas.length}</b>{data.areas.length === 1 ? "location" : "locations"}</span>
-          <span><b>{data.open}</b>open</span>
-          <span><b>{Math.max(1, data.online)}</b>here now</span>
+          <span><b>{data.heroes.length}</b>{t.net.heroes(data.heroes.length)}</span>
+          <span><b>{data.areas.length}</b>{t.net.locations(data.areas.length)}</span>
+          <span><b>{data.open}</b>{t.net.open}</span>
+          <span><b>{Math.max(1, data.online)}</b>{t.x.hereNow}</span>
         </div>
       </div>
-      <div className="fig" ref={box} aria-label="Heroes grouped by location; drag a dot to move it">
-        {!data.heroes.length && <div className="empty">No Heroes yet. Be the first to join below.</div>}
+      <div className="fig" ref={box} dir="ltr" aria-label={t.net.label}>
+        {!data.heroes.length && <div className="empty" dir="auto">{t.net.empty}</div>}
       </div>
       <div className="leg">
-        {data.areas.map((a, i) => <span key={a}><i style={{ background: PAL[i % PAL.length] }} />{a}</span>)}
-        {data.areas.some((a) => data.pending.includes(a)) && <span><i className="blink" />Blinking: someone there needs a Hero</span>}
-        <span><i style={{ background: "#1b2430", boxShadow: "0 0 0 2px #ff5a6b" }} />Alerted in the last minute</span>
-        <span><i style={{ background: "#fff", boxShadow: "0 0 0 2px #3cc6c2" }} />Helping now</span>
+        {data.areas.map((a, i) => <span key={a}><i style={{ background: PAL[i % PAL.length] }} /><bdi>{a}</bdi></span>)}
+        {data.areas.some((a) => data.pending.includes(a)) && <span><i className="blink" />{t.x.blink}</span>}
+        <span><i style={{ background: "#1b2430", boxShadow: "0 0 0 2px #ff5a6b" }} />{t.net.alerted}</span>
+        <span><i style={{ background: "#fff", boxShadow: "0 0 0 2px #3cc6c2" }} />{t.net.helping}</span>
       </div>
     </div>
   );

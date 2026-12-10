@@ -12,7 +12,7 @@ export default function TermsPage() {
   const email = contact();
   return (
     <main className="band">
-      <article className="wrap prose">
+      <article className="wrap prose" lang="en" dir="ltr">
         <h1>Terms of Use</h1>
         <p className="muted small">Last updated {TERMS_UPDATED}</p>
         <p className="lead">

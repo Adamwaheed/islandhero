@@ -2,6 +2,7 @@
 export const OUTCOMES = {
   hero: { status: "done", text: "A Hero helped" },
   team: { status: "done", text: "The IslandHero team helped" },
+  council: { status: "done", text: "The island council helped" },
   other: { status: "done", text: "Someone else helped" },
   no_reply: { status: "cancelled", text: "We couldn’t reach the person who asked" },
   no_hero: { status: "cancelled", text: "We couldn’t find a Hero who could help" },

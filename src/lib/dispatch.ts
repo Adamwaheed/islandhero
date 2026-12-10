@@ -1,6 +1,6 @@
 import { adminRequest } from "./admin";
 import { alertAreas } from "./areas";
-import { sendAlert } from "./bot";
+import { sendAlert, STORY, TALK } from "./bot";
 import { listMessages, requesterOnline } from "./chat";
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
 import { isRealChat, telegramIsSimulated } from "./telegram";
@@ -15,7 +15,7 @@ const AGAIN_MS = 60_000;
 const ACTIVE_MS = 25_000; // a Hero's open page checks in every 8 s
 
 export type HeroAlertInfo = {
-  id: number; nickname: string; area: string; nearby: boolean; busy: boolean; declined: boolean; viewing: boolean;
+  id: number; nickname: string; area: string; nearby: boolean; busy: boolean; declined: boolean; viewing: boolean; byPhone: boolean;
   sentAt: number | null; seenAt: number | null;
 };
 
@@ -26,17 +26,17 @@ export function heroesFor(r: RequestRow): HeroAlertInfo[] {
       `SELECT h.id, h.nickname, h.area, h.chat_id AS chatId, h.area NOT IN (SELECT value FROM json_each(@here)) AS nearby,
          EXISTS (SELECT 1 FROM requests x WHERE x.hero_id = h.id AND x.status = 'accepted') AS busy,
          EXISTS (SELECT 1 FROM declines d WHERE d.request_id = @id AND d.hero_id = h.id) AS declined,
-         n.sent_at AS sentAt, n.seen_at AS seenAt, COALESCE(n.active_at, 0) > @active AS viewing
+         h.by_phone AS byPhone, n.sent_at AS sentAt, n.seen_at AS seenAt, COALESCE(n.active_at, 0) > @active AS viewing
        FROM heroes h JOIN areas a ON a.name = h.area
        LEFT JOIN notifications n ON n.request_id = @id AND n.hero_id = h.id
        WHERE h.chat_id IS NOT NULL AND h.paused_at IS NULL AND h.phone != @phone
-         AND (h.area IN (SELECT value FROM json_each(@here)) OR (a.atoll != '' AND a.atoll = (SELECT atoll FROM areas WHERE name = @area)))
+         AND (h.area IN (SELECT value FROM json_each(@here)) OR (h.by_phone = 1 AND @phoneOnly = 1) OR (a.atoll != '' AND a.atoll = (SELECT atoll FROM areas WHERE name = @area)))
        ORDER BY nearby, h.id`,
     )
-    .all({ id: r.id, area: r.area, here: JSON.stringify(alertAreas(r.area)), phone: r.phone, active: now() - ACTIVE_MS }) as (Omit<HeroAlertInfo, "nearby" | "busy" | "declined" | "viewing"> & { chatId: string; nearby: number; busy: number; declined: number; viewing: number })[];
+    .all({ id: r.id, area: r.area, here: JSON.stringify(alertAreas(r.area)), phoneOnly: r.storm === 1 || r.category === TALK || r.category === STORY ? 1 : 0, phone: r.phone, active: now() - ACTIVE_MS }) as (Omit<HeroAlertInfo, "nearby" | "busy" | "declined" | "viewing" | "byPhone"> & { chatId: string; nearby: number; busy: number; declined: number; viewing: number; byPhone: number })[];
   return rows
     .filter((h) => telegramIsSimulated() || isRealChat(h.chatId))
-    .map(({ chatId: _, ...h }) => ({ ...h, nearby: !!h.nearby, busy: !!h.busy, declined: !!h.declined, viewing: !!h.viewing }));
+    .map(({ chatId: _, ...h }) => ({ ...h, nearby: !!h.nearby, busy: !!h.busy, declined: !!h.declined, viewing: !!h.viewing, byPhone: !!h.byPhone }));
 }
 
 /** Everything the admin's page about one request shows. */
@@ -74,7 +74,7 @@ export async function alertHero(requestId: number, heroId: number): Promise<void
 
 /** Who the one-by-one round asks next: free, hasn't said no, and not asked yet in this round. */
 const nextInRound = (r: RequestRow) =>
-  heroesFor(r).filter((h) => !h.busy && !h.declined && (h.sentAt == null || h.sentAt < (r.relay_started_at ?? 0)));
+  heroesFor(r).filter((h) => (r.storm !== 1 || h.byPhone) && !h.busy && !h.declined && (h.sentAt == null || h.sentAt < (r.relay_started_at ?? 0)));
 
 export async function startRelay(requestId: number): Promise<void> {
   const r = openRequest(requestId);
@@ -138,7 +138,7 @@ export function alertByToken(token: string): HeroAlert | undefined {
 export function alertState(a: HeroAlert) {
   const { request: r } = a;
   const declined = !!db().prepare("SELECT 1 FROM declines WHERE request_id = ? AND hero_id = ?").get(a.requestId, a.heroId);
-  return { code: r.code, text: r.text, category: r.category, area: r.area, createdAt: r.created_at, status: r.status, mine: r.hero_id === a.heroId, declined };
+  return { code: r.code, text: r.text, category: r.category, area: r.area, createdAt: r.created_at, status: r.status, mine: r.hero_id === a.heroId, declined, urgency: r.urgency, needs: r.needs };
 }
 
 export function markViewing(token: string): void {

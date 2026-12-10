@@ -278,3 +278,14 @@
   .ad-log time { flex-basis: 96px; }
   .toast2 { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+
+/* weather alert and councils */
+.ad-wx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ad-cn { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.ad-wx .ad-box div, .ad-cn .ad-box div, .ad-more { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.ad-cn .ad-box .ad-acc { flex-direction: row; }
+.ad-cn .ad-box p { margin: 0; }
+.ad-wx textarea { width: 100%; resize: vertical; }
+.wx { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: #f4f4f4; }
+.wx.a-yellow { background: #e0b400; } .wx.a-orange { background: #e86f00; } .wx.a-red { background: #b3001b; }
+@media (max-width: 900px) { .ad-wx { grid-template-columns: minmax(0, 1fr); } }

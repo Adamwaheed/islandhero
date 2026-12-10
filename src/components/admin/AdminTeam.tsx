@@ -67,7 +67,7 @@ export default function AdminTeam({ me }: { me: string }) {
     <>
       <div className="ad-top"><div><h1>Admins</h1><p>Both roles can see every request, phone number and chat.</p></div></div>
       <div className="ad-roles">
-        <section className="ad-box"><h2 className="big">Super admin</h2><p>Everything an admin can do, and also: add and remove admins, text everyone by SMS, and delete requests for good.</p></section>
+        <section className="ad-box"><h2 className="big">Super admin</h2><p>Everything an admin can do, and also: add and remove admins, text everyone by SMS, set the weather alert, approve councils, and delete requests for good.</p></section>
         <section className="ad-box"><h2 className="big">Admin</h2><p>Runs the board, manages all the Heroes, and messages Heroes and people asking for help.</p></section>
       </div>
       <div className="ad-team">

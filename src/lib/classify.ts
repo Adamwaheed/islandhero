@@ -1,8 +1,11 @@
-export const CATEGORIES = ["Medical", "Transport", "Food & water", "Flood or fire", "Elderly care", "Other"] as const;
+export const CATEGORIES = ["Medical", "Transport", "Food & water", "Flood or fire", "Elderly care", "Power out", "Someone to talk to", "Story for a child", "Other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 const KEYWORDS: [Category, RegExp][] = [
   ["Medical", /hospital|clinic|doctor|medic|sick|\bill\b|fever|pain|bleed|injur|fell|fall|faint|breath|pregnan|dialysis|ambulance|blood|medicine|pharmacy|wound|hurt/i],
+  ["Story for a child", /\bstor(y|ies)\b|bedtime|(child|kid|son|daughter|baby)\w* (is|are) (scared|afraid|crying|frightened)|calm (my|the|our) (child|kid|son|daughter)/i],
+  ["Someone to talk to", /scared|afraid|frightened|panic|anxious|anxiety|stress|can'?t sleep|cannot sleep|talk to someone|someone to talk|depress|lonely|crying|worried sick/i],
+  ["Power out", /power (cut|out|is out|failure)|no power|no electricity|electricity|blackout|black out|no current|current (is )?(gone|cut|off)|generator/i],
   ["Flood or fire", /flood|water came|rain|fire|smoke|burn|storm|swell|roof|leak/i],
   ["Transport", /\b(ride|lift|drive|car|taxi|bike|boat|ferry|airport|transport|drop)\b|take (him|her|me|my)|pick (me|him|her) up/i],
   ["Elderly care", /elder|old (man|woman|lady)|grand(ma|pa|mother|father)|alone|aged|wheelchair/i],
@@ -18,7 +21,7 @@ export function guessCategory(text: string): Category {
  * Categorise with Claude when ANTHROPIC_API_KEY is set (4 s budget), otherwise by keywords.
  * Works for English and Dhivehi text.
  */
-export async function categorize(text: string): Promise<{ category: Category; by: "ai" | "keywords" }> {
+export async function categorize(text: string): Promise<{ category: Category; by: "ai" | "keywords" | "person" }> {
   const fallback = { category: guessCategory(text), by: "keywords" as const };
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return fallback;

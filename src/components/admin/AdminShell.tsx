@@ -30,7 +30,7 @@ export function useAdmin(): Admin {
 const icon = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
 /** The admin area's frame: side menu, plus the live list of requests that every admin page shares. */
-export default function AdminShell({ initial, unread, groupUnread, me, owner, children }: { initial: AdminRequest[]; unread: number; groupUnread: number; me: string; owner: boolean; children: React.ReactNode }) {
+export default function AdminShell({ initial, unread, groupUnread, councils, me, owner, children }: { initial: AdminRequest[]; unread: number; groupUnread: number; councils: number; me: string; owner: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const [rows, setRows] = useState(initial);
   const [replies, setReplies] = useState(unread); // Heroes with unread messages
@@ -111,13 +111,13 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
 
   const value = useMemo(() => ({ rows, say: setToast, owner, move, archive, remove }), [rows, owner, move, archive, remove]);
   const waiting = rows.filter((r) => r.status === "open" && !r.archivedAt).length;
-  const at = path.startsWith("/admin/admins") ? "admins" : path.startsWith("/admin/heroes") ? "heroes" : path.startsWith("/admin/groups") ? "groups" : path.startsWith("/admin/sms") ? "sms" : path.startsWith("/admin/telegram") ? "telegram" : path === "/admin/requests" ? "list" : "board";
+  const at = path.startsWith("/admin/admins") ? "admins" : path.startsWith("/admin/heroes") ? "heroes" : path.startsWith("/admin/groups") ? "groups" : path.startsWith("/admin/sms") ? "sms" : path.startsWith("/admin/alert") ? "alert" : path.startsWith("/admin/councils") ? "councils" : path.startsWith("/admin/telegram") ? "telegram" : path === "/admin/requests" ? "list" : "board";
   const on = (k: string) => (at === k ? "page" : undefined);
 
   return (
     <Ctx.Provider value={value}>
       <Presence />
-      <div className="ad">
+      <div className="ad" lang="en" dir="ltr">
         <aside className="ad-side">
           <Link href="/admin" className="ad-logo">
             <LogoIcon size={40} />
@@ -144,6 +144,18 @@ export default function AdminShell({ initial, unread, groupUnread, me, owner, ch
               <Link href="/admin/sms" aria-current={on("sms")}>
                 <svg {...icon}><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 18h4" /></svg>
                 <span>SMS</span>
+              </Link>
+            )}
+            {owner && (
+              <Link href="/admin/alert" aria-current={on("alert")}>
+                <svg {...icon}><path d="M12 4l9 16H3zM12 10v4M12 17h.01" /></svg>
+                <span>Weather</span>
+              </Link>
+            )}
+            {owner && (
+              <Link href="/admin/councils" aria-current={on("councils")}>
+                <svg {...icon}><path d="M3 10l9-6 9 6M5 10v9M10 10v9M14 10v9M19 10v9M3 20h18" /></svg>
+                <span>Councils</span>{councils > 0 && <i className="ad-n" aria-label={`${councils} waiting for approval`}>{councils}</i>}
               </Link>
             )}
             {owner && (

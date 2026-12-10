@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { AreaOption } from "@/lib/areas-data";
+import { useT } from "./Lang";
 
 /** Lowercase, strip accents and apostrophes so "male" finds "Malé" and "veligandu" finds "Veligan'du". */
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’`]/g, "").toLowerCase().trim();
-const KIND: Record<string, string> = { city: "Malé City", island: "Island", resort: "Resort" };
-const SECTION: Record<string, string> = { city: "Malé City", island: "Inhabited islands", resort: "Resorts" };
 const MAX = 80; // rows rendered at once; typing narrows the list
 
 /**
@@ -14,7 +13,7 @@ const MAX = 80; // rows rendered at once; typing narrows the list
  * Type to filter, ↑/↓ to move, Enter to choose, Esc to close. Only listed locations can be chosen.
  */
 export default function IslandPicker({
-  options, value, onChange, id, placeholder = "Search island, resort or atoll", variant = "plain",
+  options, value, onChange, id, placeholder, variant = "plain",
 }: {
   options: AreaOption[];
   value: string;
@@ -23,6 +22,7 @@ export default function IslandPicker({
   placeholder?: string;
   variant?: "plain" | "boxed";
 }) {
+  const t = useT();
   const autoId = useId();
   const inputId = id || `ip-${autoId}`;
   const listId = `${inputId}-list`;
@@ -83,7 +83,7 @@ export default function IslandPicker({
         aria-autocomplete="list"
         aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
-        placeholder={placeholder}
+        placeholder={placeholder ?? t.picker.ph}
         value={query}
         onFocus={(e) => { setOpen(true); e.currentTarget.select(); }}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); if (value) onChange(""); }}
@@ -102,7 +102,7 @@ export default function IslandPicker({
         <ul className="ipick-list" id={listId} role="listbox" ref={list}>
           {matches.length ? matches.map((o, i) => (
             <li key={o.name} role="presentation" className="ipick-row">
-              {browsing && (i === 0 || matches[i - 1].kind !== o.kind) && <div className="ipick-sec">{SECTION[o.kind]}</div>}
+              {browsing && (i === 0 || matches[i - 1].kind !== o.kind) && <div className="ipick-sec">{t.picker.section[o.kind]}</div>}
               <div
                 id={`${listId}-${i}`}
                 data-i={i}
@@ -112,12 +112,12 @@ export default function IslandPicker({
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => { e.preventDefault(); choose(o.name); }}
               >
-                <span className="nm">{o.name}</span>
-                <span className="meta">{o.kind === "city" ? "Malé City" : `${KIND[o.kind]} · ${o.atoll}`}{o.name === value ? " ✓" : ""}</span>
+                <span className="nm" dir="ltr">{o.name}</span>
+                <span className="meta">{o.kind === "city" ? t.picker.kind.city : <>{t.picker.kind[o.kind]} · <bdi>{o.atoll}</bdi></>}{o.name === value ? " ✓" : ""}</span>
               </div>
             </li>
-          )) : <li className="none">No island or resort matches “{query}”</li>}
-          {total > matches.length && <li className="more">{browsing ? `Type to search all ${total} places` : `${total - matches.length} more — keep typing to narrow it down`}</li>}
+          )) : <li className="none">{t.picker.none(query)}</li>}
+          {total > matches.length && <li className="more">{browsing ? t.picker.browse(total) : t.picker.more(total - matches.length)}</li>}
         </ul>
       )}
     </div>
