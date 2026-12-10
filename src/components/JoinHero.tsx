@@ -64,7 +64,7 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
             <IslandPicker id="join-area" variant="boxed" options={areas} value={area} onChange={setArea} />
           </div>
           <label className="field"><span className="lbl">Nickname or any name</span>
-            <input maxLength={24} placeholder="e.g. Shifa, Boat Ali, Night owl" value={nickname} onChange={(e) => setNickname(e.target.value)} />
+            <input maxLength={24} placeholder="e.g. Boat Ali, Night owl" value={nickname} onChange={(e) => setNickname(e.target.value)} />
           </label>
           <label className="field"><span className="lbl">Phone number (for the code)</span>
             <input inputMode="tel" autoComplete="tel" placeholder="7xx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
