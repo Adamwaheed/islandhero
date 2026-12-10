@@ -1,5 +1,6 @@
 import { listAreas } from "@/lib/db";
 import { issueOtp } from "@/lib/otp";
+import { TERMS_VERSION } from "@/lib/terms";
 import { clientOf, HttpError, jsonError, normalizePhone } from "@/lib/util";
 
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ export const runtime = "nodejs";
 /**
  * Step 1 of both flows: validate the form and text a code.
  * purpose "request": {text, area, phone}
- * purpose "hero":    {nickname, area, phone}
+ * purpose "hero":    {nickname, area, phone, agree} — agree must be true (the disclaimer and Terms, see lib/terms.ts)
  * purpose "login":   {phone} — sign in to see your requests
  */
 export async function POST(req: Request) {
@@ -30,7 +31,8 @@ export async function POST(req: Request) {
     if (purpose === "hero") {
       const nickname = String(body.nickname || "").trim().replace(/\s+/g, " ");
       if (nickname.length < 2 || nickname.length > 24) throw new HttpError(400, "Your nickname should be 2 to 24 characters.");
-      return Response.json(await issueOtp(phone, "hero", { nickname, area }, client));
+      if ((body as Record<string, unknown>).agree !== true) throw new HttpError(400, "Please read and tick the box to agree before joining.");
+      return Response.json(await issueOtp(phone, "hero", { nickname, area, terms: TERMS_VERSION }, client));
     }
     throw new HttpError(400, "Unknown purpose.");
   } catch (e) {

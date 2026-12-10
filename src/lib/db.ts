@@ -238,6 +238,9 @@ function migrate(conn: Database.Database) {
   if (!heroCols.includes("paused_at")) conn.exec("ALTER TABLE heroes ADD COLUMN paused_at INTEGER"); // gets no alerts for now
   if (!heroCols.includes("removed_at")) conn.exec("ALTER TABLE heroes ADD COLUMN removed_at INTEGER"); // taken out by an admin, can't rejoin
   if (!heroCols.includes("removed_chat_id")) conn.exec("ALTER TABLE heroes ADD COLUMN removed_chat_id TEXT"); // their Telegram, to put them back
+  // the Terms of Use version a Hero agreed to when joining, and when (see lib/terms.ts)
+  if (!heroCols.includes("terms_version")) conn.exec("ALTER TABLE heroes ADD COLUMN terms_version TEXT");
+  if (!heroCols.includes("terms_accepted_at")) conn.exec("ALTER TABLE heroes ADD COLUMN terms_accepted_at INTEGER");
   if (!heroCols.includes("group_muted")) conn.exec("ALTER TABLE heroes ADD COLUMN group_muted INTEGER NOT NULL DEFAULT 0");
   // how it was resolved, for the public (see outcomes.ts)
   if (!reqCols.includes("outcome")) conn.exec("ALTER TABLE requests ADD COLUMN outcome TEXT");

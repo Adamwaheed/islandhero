@@ -31,6 +31,10 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
         <div className="wrap">
           <b>IslandHero</b> · neighbours who show up when it matters. Not a replacement for emergency services:
           102 ambulance, 118 fire, 119 police, 191 coast guard.
+          <nav className="foot-links" aria-label="About IslandHero">
+            <a href="/terms">Terms of Use</a>
+            <a href="/privacy">Privacy Policy</a>
+          </nav>
         </div>
       </footer>
       <BottomNav />

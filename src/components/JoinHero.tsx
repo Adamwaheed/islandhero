@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { HERO_DISCLAIMER } from "@/lib/terms";
 import type { AreaOption } from "@/lib/areas-data";
 import IslandPicker from "./IslandPicker";
 import OtpInput from "./OtpInput";
@@ -12,6 +13,7 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
   const [step, setStep] = useState(1);
   const [area, setArea] = useState("");
   const [nickname, setNickname] = useState("");
+  const [agree, setAgree] = useState(false); // the disclaimer, required to join
   const [phone, setPhone] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,9 +39,10 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
     setErr("");
     if (!area) return setErr("Please choose your island or area from the list.");
     if (nickname.trim().length < 2) return setErr("Please enter a nickname (2 letters or more).");
+    if (!agree) return setErr("Please read and tick the box to agree before joining.");
     setBusy(true);
     try {
-      const r = await api<{ otpId: string; devCode?: string; slow?: boolean }>("/api/otp", { purpose: "hero", area, nickname, phone });
+      const r = await api<{ otpId: string; devCode?: string; slow?: boolean }>("/api/otp", { purpose: "hero", area, nickname, phone, agree });
       setOtpId(r.otpId); setDevCode(r.devCode); setSlow(!!r.slow); setStep(2);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -72,7 +75,14 @@ export default function JoinHero({ areas }: { areas: AreaOption[] }) {
             <input inputMode="tel" autoComplete="tel" placeholder="7xx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
           <div className="err">{err}</div>
-          <button className="btn teal block" disabled={busy} onClick={sendCode}>{busy ? "Sending…" : "Send code"}</button>
+          <label className="agree">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <span>
+              {HERO_DISCLAIMER.replace("Terms of Use and Privacy Policy.", "")}
+              <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+            </span>
+          </label>
+          <button className="btn teal block" disabled={busy || !agree} onClick={sendCode}>{busy ? "Sending…" : "Send code"}</button>
           <p className="small muted" style={{ margin: "10px 0 0" }}>
             Only your nickname and location are shown to others. Your number is shared with a person only if you accept their request.
           </p>

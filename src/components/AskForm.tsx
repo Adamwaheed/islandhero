@@ -152,6 +152,9 @@ export default function AskForm({ areas }: { areas: AreaOption[] }) {
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn" disabled={busy}>{busy ? (me ? "Sending…" : "Sending code…") : "Get help"}</button>
       <p className="af-n">{me ? "Heroes on your island are alerted straight away." : "We text you a code, then alert Heroes on your island."}</p>
+      <p className="af-n af-terms">
+        IslandHero only connects you with volunteer neighbours. By sending, you agree to the <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.
+      </p>
     </form>
   );
 }

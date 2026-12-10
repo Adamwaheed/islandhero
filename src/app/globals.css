@@ -401,3 +401,20 @@ footer.foot-band b { color: #fff; }
 .share-row > *:hover { border-color: var(--ink); }
 .share-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .share-band .share { align-items: center; text-align: center; } .share-band .share-row { justify-content: center; }
+
+/* Terms of Use and Privacy Policy pages */
+.prose { max-width: 720px; }
+.prose h1 { font-size: clamp(30px, 4vw, 40px); font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+.prose h2 { font-size: 21px; margin: 28px 0 8px; }
+.prose .lead { font-size: 19px; }
+.prose ul { padding-inline-start: 20px; }
+.prose li { margin: 6px 0; }
+.prose a { color: var(--lagoon); font-weight: 600; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.foot-links a { color: inherit; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+/* the disclaimer a Hero must tick before joining */
+.agree { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.agree input { width: 22px; height: 22px; min-height: 0; flex: none; margin: 2px 0 0; accent-color: var(--lagoon); cursor: pointer; }
+.agree a { color: var(--lagoon); font-weight: 600; }
+.af-terms { font-size: 12px; }
+.af-terms a { color: inherit; font-weight: 600; }
