@@ -20,6 +20,7 @@ export type RequestRow = {
   created_at: number;
   accepted_at: number | null;
   done_at: number | null;
+  chat_token: string | null;
 };
 
 export type HeroRow = {
@@ -111,6 +112,15 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_phone ON sessions(phone);
 CREATE INDEX IF NOT EXISTS requests_phone ON requests(phone, created_at);
+-- live chat between a requester (web) and the Hero helping them (Telegram)
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id INTEGER NOT NULL REFERENCES requests(id),
+  sender TEXT NOT NULL,          -- requester | hero | system
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_request ON messages(request_id, id);
 CREATE TABLE IF NOT EXISTS sms_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   phone TEXT NOT NULL,
@@ -130,6 +140,9 @@ function migrate(conn: Database.Database) {
   if (!otpCols.includes("ip")) conn.exec("ALTER TABLE otps ADD COLUMN ip TEXT NOT NULL DEFAULT ''");
   if (!otpCols.includes("net")) conn.exec("ALTER TABLE otps ADD COLUMN net TEXT NOT NULL DEFAULT ''");
   conn.exec("CREATE INDEX IF NOT EXISTS otps_ip ON otps(ip, created_at); CREATE INDEX IF NOT EXISTS otps_net ON otps(net, created_at);");
+  const reqCols = (conn.prepare("PRAGMA table_info(requests)").all() as { name: string }[]).map((c) => c.name);
+  if (!reqCols.includes("chat_token")) conn.exec("ALTER TABLE requests ADD COLUMN chat_token TEXT");
+  conn.exec("CREATE UNIQUE INDEX IF NOT EXISTS requests_chat_token ON requests(chat_token)");
   const areaCols = (conn.prepare("PRAGMA table_info(areas)").all() as { name: string }[]).map((c) => c.name);
   if (!areaCols.includes("kind")) conn.exec("ALTER TABLE areas ADD COLUMN kind TEXT NOT NULL DEFAULT 'island'");
   if (!areaCols.includes("atoll")) conn.exec("ALTER TABLE areas ADD COLUMN atoll TEXT NOT NULL DEFAULT ''");

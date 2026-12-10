@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { listRequestsByPhone } from "@/lib/queries";
 import { sessionPhone } from "@/lib/session";
 
@@ -8,5 +9,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const phone = await sessionPhone();
   if (!phone) return Response.json({ error: "Please sign in with your phone first." }, { status: 401 });
-  return Response.json({ requests: listRequestsByPhone(phone) });
+  // the owner also gets the chat link for requests a Hero accepted
+  const tokens = new Map(
+    (db().prepare("SELECT code, chat_token FROM requests WHERE phone = ? AND chat_token IS NOT NULL").all(phone) as { code: string; chat_token: string }[]).map((t) => [t.code, t.chat_token]),
+  );
+  return Response.json({ requests: listRequestsByPhone(phone).map((r) => ({ ...r, chatToken: tokens.get(r.code) ?? null })) });
 }

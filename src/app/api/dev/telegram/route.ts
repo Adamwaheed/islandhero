@@ -22,13 +22,15 @@ export async function GET(req: Request) {
   return Response.json({ heroes, messages, sms });
 }
 
-/** Simulate the Hero pressing Start, or tapping a button. */
+/** Simulate the Hero pressing Start, tapping a button, or typing a message. */
 export async function POST(req: Request) {
   if (!enabled()) return off();
-  const body = (await req.json()) as { chat: string; start?: string; data?: string; messageId?: number };
+  const body = (await req.json()) as { chat: string; start?: string; data?: string; messageId?: number; text?: string };
   let reply: string | undefined;
   if (body.start) {
     reply = await handleUpdate({ message: { chat: { id: body.chat }, text: `/start hero_${body.start}` } });
+  } else if (body.text) {
+    reply = await handleUpdate({ message: { chat: { id: body.chat }, text: body.text } });
   } else if (body.data) {
     reply = await handleUpdate({
       callback_query: { id: "", data: body.data, from: { id: body.chat }, message: { message_id: body.messageId, chat: { id: body.chat } } },

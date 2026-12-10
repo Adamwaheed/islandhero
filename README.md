@@ -73,6 +73,14 @@ Set `TELEGRAM_MODE=webhook` in your local `.env` to keep it off.
 
 The feed, tracker and network never include phone numbers. A requester's number goes only to the Hero who accepted, inside Telegram. Heroes are shown by nickname and location only.
 
+### Admin board
+
+`/admin` shows every request on a Jira-style board: Waiting, In progress, Done and Closed. Drag a card to another column to change its status (reopening alerts every Hero again; closing stops anyone accepting it), or switch to the list view. Click a card for the full details, both phone numbers and the live chat. Admins are the numbers in `ADMIN_PHONES` (comma separated); they sign in on **My requests** with the usual SMS code and get an **Admin board** button.
+
+### Live chat with the Hero
+
+When a Hero accepts, the person who asked gets an SMS with a private chat link (`/c/<token>`). Whatever they type there goes to the Hero's Telegram, and whatever the Hero types to the bot while helping comes back to the page instantly (server-sent events). The chat closes when the request is done. The link is also on **My requests**.
+
 ### Stopping code floods
 
 Every SMS code costs money, so `/api/otp` has layered limits (see `LIMITS` in `src/lib/otp.ts`). A code is sent only if it passes all of them:

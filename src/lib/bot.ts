@@ -1,5 +1,6 @@
 import { db, getHero, getRequest, now, type HeroRow, type RequestRow } from "./db";
 import { sendSmsSafe as sendSms } from "./sms";
+import { activeRequestFor, addMessage, chatLink, chatToken } from "./chat";
 import { answerCallback, editMessage, isRealChat, sendMessage, telegramIsSimulated, type Keyboard } from "./telegram";
 import { escapeHtml as e, prettyPhone } from "./util";
 
@@ -23,7 +24,8 @@ function assignedText(r: RequestRow) {
   return (
     `<b>You are helping on ${r.code}</b>\n\n` +
     `Contact: <b>${e(prettyPhone(r.phone))}</b>\nArea: ${e(r.area)}\nNeed: ${e(r.text)}\n\n` +
-    `Please call them now. Tap the button when you are done.`
+    `Please call them now. Tap the button when you are done.\n\n` +
+    `💬 You can also chat: anything you type in this chat goes to them, and their replies come here.`
   );
 }
 
@@ -82,7 +84,11 @@ export async function acceptRequest(heroId: number, requestId: number): Promise<
     }
   }
   await sendMessage(hero.chat_id!, assignedText(r), [[{ text: "Mark as done", data: `done:${r.id}` }]]);
-  await sendSms(r.phone, `IslandHero: ${hero.nickname} from ${hero.area} accepted your request ${r.code} and will call you soon.`);
+  addMessage(r.id, "system", `${heroLabel(hero)} accepted your request and will call you soon. You can also chat here.`);
+  await sendSms(
+    r.phone,
+    `IslandHero: ${hero.nickname} from ${hero.area} accepted your request ${r.code} and will call you soon. Chat with them: ${chatLink(chatToken(r))}`,
+  );
   return "Thank you! The contact details are below.";
 }
 
@@ -109,6 +115,7 @@ export async function completeRequest(heroId: number, requestId: number): Promis
     const tail = n.hero_id === heroId ? "<b>You completed this. Thank you, Hero.</b>" : `Completed by <b>${e(heroLabel(hero))}</b>.`;
     await editMessage(n.chat_id, n.message_id, `${alertText(r)}\n\n${tail}`);
   }
+  addMessage(r.id, "system", `${hero.nickname} marked this request as done. Thank you for using IslandHero.`);
   await sendSms(r.phone, `IslandHero: your request ${r.code} is marked as completed. We hope you are okay.`);
   return "Marked as done. Thank you!";
 }
@@ -149,6 +156,17 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
       for (const r of open.reverse()) save.run(r.id, hero.id, chatId, await sendMessage(chatId, alertText(r), alertButtons(r)));
       return;
     }
+    // a Hero typing while helping someone: the message goes to that person's chat page
+    const sender = db().prepare("SELECT * FROM heroes WHERE chat_id = ?").get(chatId) as HeroRow | undefined;
+    if (sender && !text.startsWith("/")) {
+      const active = activeRequestFor(sender.id);
+      if (active) {
+        addMessage(active.id, "hero", text.slice(0, 1000));
+        return;
+      }
+      await sendMessage(chatId, "You are not helping on a request right now. When you accept one, what you type here goes to the person you are helping.");
+      return;
+    }
     const site = process.env.APP_URL || "the IslandHero website";
     await sendMessage(chatId, `Hi! To become a Hero, join on ${e(site)} and scan the QR code you get there.`);
     return;
@@ -174,4 +192,39 @@ export async function handleUpdate(u: TgUpdate): Promise<string | undefined> {
     await answerCallback(cq.id, reply);
     return reply;
   }
+}
+
+/* ------------------------------------------------------------------ admin */
+
+export type AdminStatus = "open" | "accepted" | "done" | "cancelled";
+
+/** Move a request on the admin board. Keeps Telegram alerts, the chat and the timestamps in step. */
+export async function adminSetStatus(requestId: number, status: AdminStatus): Promise<RequestRow> {
+  const r = getRequest(requestId);
+  if (!r) throw new Error("not found");
+  if (r.status === status) return r;
+  const hero = r.hero_id ? getHero(r.hero_id) : undefined;
+  if (status === "accepted" && !hero) throw new Error("Only a request that a Hero accepted can be in progress. Reopen it instead.");
+
+  if (status === "open") {
+    db().prepare("UPDATE requests SET status = 'open', hero_id = NULL, accepted_at = NULL, done_at = NULL WHERE id = ?").run(r.id);
+    db().prepare("DELETE FROM declines WHERE request_id = ?").run(r.id);
+    addMessage(r.id, "system", "IslandHero reopened this request. We are finding another Hero.");
+    if (hero?.chat_id) await sendMessage(hero.chat_id, `${e(r.code)} was reopened by IslandHero and is no longer assigned to you.`).catch(() => {});
+    const fresh = getRequest(r.id)!;
+    db().prepare("DELETE FROM notifications WHERE request_id = ?").run(r.id);
+    await broadcastRequest(fresh);
+    return fresh;
+  }
+  if (status === "accepted") {
+    db().prepare("UPDATE requests SET status = 'accepted', done_at = NULL WHERE id = ?").run(r.id);
+    addMessage(r.id, "system", "IslandHero moved this request back to in progress.");
+    return getRequest(r.id)!;
+  }
+  db().prepare("UPDATE requests SET status = ?, done_at = ? WHERE id = ?").run(status, now(), r.id);
+  const fresh = getRequest(r.id)!;
+  const tail = status === "done" ? "Completed." : "Closed by IslandHero.";
+  for (const n of notificationsFor(r.id)) await editMessage(n.chat_id, n.message_id, `${alertText(fresh)}\n\n<b>${tail}</b>`).catch(() => {});
+  addMessage(r.id, "system", status === "done" ? "IslandHero marked this request as done." : "IslandHero closed this request.");
+  return fresh;
 }

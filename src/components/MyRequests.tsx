@@ -9,8 +9,8 @@ const t = (ms: number | null) =>
 
 /** Sign in with phone + OTP, then see every request you made and its live status. */
 export default function MyRequests() {
-  const [me, setMe] = useState<{ phone: string; pretty: string } | null | undefined>(undefined);
-  const [list, setList] = useState<PublicRequest[] | null>(null);
+  const [me, setMe] = useState<{ phone: string; pretty: string; admin?: boolean } | null | undefined>(undefined);
+  const [list, setList] = useState<(PublicRequest & { chatToken?: string | null })[] | null>(null);
   const [phone, setPhone] = useState("");
   const [otpId, setOtpId] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>();
@@ -19,15 +19,15 @@ export default function MyRequests() {
   const [busy, setBusy] = useState(false);
 
   const loadSession = useCallback(async () => {
-    const s = await api<{ phone: string | null; pretty: string | null }>("/api/session").catch(() => ({ phone: null, pretty: null }));
-    setMe(s.phone ? { phone: s.phone, pretty: s.pretty! } : null);
+    const s = await api<{ phone: string | null; pretty: string | null; admin?: boolean }>("/api/session").catch(() => ({ phone: null, pretty: null, admin: false }));
+    setMe(s.phone ? { phone: s.phone, pretty: s.pretty!, admin: s.admin } : null);
   }, []);
   useEffect(() => { loadSession(); }, [loadSession]);
 
   useEffect(() => {
     if (!me) return;
     const load = () =>
-      api<{ requests: PublicRequest[] }>("/api/me/requests").then((d) => setList(d.requests)).catch(() => setMe(null));
+      api<{ requests: (PublicRequest & { chatToken?: string | null })[] }>("/api/me/requests").then((d) => setList(d.requests)).catch(() => setMe(null));
     load();
     const id = setInterval(load, 8000);
     return () => clearInterval(id);
@@ -44,7 +44,9 @@ export default function MyRequests() {
     setErr(""); setBusy(true);
     try {
       const s = await api<{ phone: string; pretty: string }>("/api/session", { otpId, code });
-      setMe(s); setOtpId("");
+      setOtpId("");
+      await loadSession();
+      void s;
     } catch (e) { setErr((e as Error).message); setOtpReset((n) => n + 1); } finally { setBusy(false); }
   };
   const signOut = async () => {
@@ -92,6 +94,7 @@ export default function MyRequests() {
           <p className="muted" style={{ margin: 0 }}>Signed in as <b style={{ color: "var(--ink)" }}>{me.pretty}</b></p>
         </div>
         <div className="row">
+          {me.admin && <a className="btn teal" href="/admin">Admin board</a>}
           <a className="btn" href="/#ask">New request</a>
           <button className="btn ghost" onClick={signOut}>Sign out</button>
         </div>
@@ -110,6 +113,11 @@ export default function MyRequests() {
                 {r.doneAt && <li className="on">Completed · {t(r.doneAt)}</li>}
               </ol>
               <div className="m"><span>{r.area} · {ago(r.createdAt)}</span><span>Open →</span></div>
+              {r.chatToken && (
+                <span className="btn teal chatbtn" onClick={(e) => { e.preventDefault(); location.href = `/c/${r.chatToken}`; }}>
+                  {r.status === "accepted" ? `Chat with ${r.hero?.split(" from ")[0] ?? "your Hero"}` : "See the chat"}
+                </span>
+              )}
             </a>
           ))}
         </div>

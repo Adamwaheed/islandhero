@@ -99,6 +99,17 @@ export default function Simulator() {
               })}
               {toast && <div className="msg" style={{ alignSelf: "center", background: "#222", color: "#fff" }}>{toast}</div>}
             </div>
+            {sel?.chatId && (
+              <form style={{ display: "flex", gap: 8, padding: 10 }} onSubmit={(e) => {
+                e.preventDefault();
+                const f = e.currentTarget.elements.namedItem("t") as HTMLInputElement;
+                if (f.value.trim()) post({ chat: chatFor(sel), text: f.value.trim() });
+                f.value = "";
+              }}>
+                <input name="t" placeholder="Type as this Hero…" style={{ flex: 1, border: "1px solid #ccc", borderRadius: 10, padding: "8px 12px" }} />
+                <button className="btn teal" style={{ minHeight: 40 }}>Send</button>
+              </form>
+            )}
           </div>
 
           <div>
