@@ -1,0 +1,13 @@
+/* Weather alert banner, in the Maldives Meteorological Service's colours (own file, so globals.css stays untouched) */
+.bar { border-bottom: 1px solid var(--line); padding: 12px max(5vw, 16px); background: #f4f4f4; color: #1b1b1b; border-inline-start: 8px solid #9a9a9a; }
+.in { max-width: 1240px; margin: 0 auto; }
+.bar p { margin: 2px 0; }
+.lvl { font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+.lvl span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.msg { font-size: 18px; font-weight: 700; }
+.small { font-size: 14px; }
+.bar a { color: inherit; font-weight: 700; }
+.white { background: #f4f4f4; color: #1b1b1b; border-inline-start-color: #9a9a9a; }
+.yellow { background: #fff4c2; color: #3a2e00; border-inline-start-color: #e0b400; }
+.orange { background: #ffe0c2; color: #4a1f00; border-inline-start-color: #e86f00; }
+.red { background: #b3001b; color: #fff; border-inline-start-color: #6e0010; }

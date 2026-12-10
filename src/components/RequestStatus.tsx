@@ -4,11 +4,16 @@ import { api, statusLabel } from "@/lib/client";
 import type { PublicRequest } from "@/lib/queries";
 import Resolution from "./Resolution";
 
-const t = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
+// Maldives time on both the server and the phone, so the page the server sends matches what the browser draws
+const MV_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Indian/Maldives", hour: "2-digit", minute: "2-digit" });
+const t = (ms: number | null) => (ms ? MV_CLOCK.format(ms) : "");
 
-/** Live tracker for one request; polls every 5 s until it is done. */
-export default function RequestStatus({ code }: { code: string }) {
-  const [r, setR] = useState<PublicRequest | null>(null);
+/**
+ * Live tracker for one request; polls every 5 s until it is done.
+ * Pass `initial` from the server so the details show at once, even before scripts load on a slow connection.
+ */
+export default function RequestStatus({ code, initial }: { code: string; initial?: PublicRequest }) {
+  const [r, setR] = useState<PublicRequest | null>(initial ?? null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -24,9 +29,12 @@ export default function RequestStatus({ code }: { code: string }) {
         if (!stop) setErr((e as Error).message);
       }
     };
-    load();
+    // a finished request sent by the server won't change, so there is nothing to poll for
+    if (initial?.status === "done" || initial?.status === "cancelled") return;
+    if (initial) timer = setTimeout(load, 5000);
+    else load();
     return () => { stop = true; clearTimeout(timer); };
-  }, [code]);
+  }, [code, initial]);
 
   if (err) return <div className="pane"><p className="err">{err}</p></div>;
   if (!r) return <div className="pane"><p className="muted">Loading…</p></div>;
