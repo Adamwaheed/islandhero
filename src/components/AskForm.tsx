@@ -69,7 +69,7 @@ export default function AskForm({ areas, red = false }: { areas: AreaOption[]; r
         setStep("live");
       } catch (e) {
         const msg = (e as Error).message;
-        if (msg === translateError("Please verify your phone first.", english ? "en" : "dv")) setMe(null); // session expired: fall back to the code step
+        if (msg === translateError("Please verify your phone first.")) setMe(null); // session expired: fall back to the code step
         setErr(msg);
       } finally {
         setBusy(false);

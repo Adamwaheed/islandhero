@@ -31,7 +31,6 @@ npm run dev               # http://localhost:3000
 
 ## Good first issues
 
-- Dhivehi (ދިވެހި) interface translation
 - Voice input that understands Dhivehi (server-side speech-to-text)
 - Hero availability hours / do-not-disturb
 - Admin view for moderating requests

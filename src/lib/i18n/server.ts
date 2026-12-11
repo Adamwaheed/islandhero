@@ -1,10 +1,8 @@
-import { cookies } from "next/headers";
-import { DICTS, isLang, LANG_COOKIE, type Lang } from ".";
+import { DICTS, type Lang } from ".";
 
-/** The visitor's language from their cookie; English until they choose. */
+/** The page's language. English only; an old "lang" cookie from the Dhivehi version is ignored. */
 export async function getLang(): Promise<Lang> {
-  const v = (await cookies()).get(LANG_COOKIE)?.value;
-  return isLang(v) ? v : "en";
+  return "en";
 }
 
 export async function getDict() {

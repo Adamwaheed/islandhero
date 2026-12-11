@@ -10,7 +10,7 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = (data as { error?: string }).error || "Something went wrong. Please try again.";
-    throw new Error(translateError(msg, document.documentElement.lang === "dv" ? "dv" : "en"));
+    throw new Error(translateError(msg));
   }
   return data as T;
 }

@@ -7,7 +7,7 @@ export const en = {
     title: "IslandHero — urgent help from your neighbours",
     description: "Ask for urgent help in one box. Verified Heroes near you get it on Telegram in seconds.",
   },
-  nav: { ask: "Ask for help", mine: "My requests", live: "Live requests", hero: "Become a Hero", switchTo: "ދިވެހި", switchLabel: "ދިވެހިން ބަލާ (Switch to Dhivehi)",
+  nav: { ask: "Ask for help", mine: "My requests", live: "Live requests", hero: "Become a Hero",
     short: { ask: "Get help", live: "Requests", hero: "Be a Hero", mine: "Mine" } },
   footer: {
     line: "neighbours who show up when it matters. Not a replacement for emergency services: 102 ambulance, 118 fire, 119 police, 191 coast guard.",

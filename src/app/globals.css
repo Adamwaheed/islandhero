@@ -433,19 +433,13 @@ footer.foot-band b { color: #fff; }
 .alertbar.a-orange { background: #ffe0c2; color: #4a1f00; border-inline-start: 8px solid #e86f00; }
 .alertbar.a-red { background: #b3001b; color: #fff; border-inline-start: 8px solid #6e0010; }
 
-/* language button in the header */
-.langsw { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; font-size: 15px; cursor: pointer; }
-.langsw:hover { background: var(--alt); }
-.langsw[lang="dv"] { font-family: "IH Rasmee", "IH Faruma", "IH Thaana", sans-serif; }
-@media (max-width: 760px) { header.top .in { gap: 8px; } .langsw { margin-inline-start: auto; padding: 0 12px; font-size: 14px; } }
 
 /*
  * Dhivehi (Thaana): AK Rasmee (Akuru Type) is the default, served from /fonts/ak-rasmee. That file is kept out of
  * the public repository (see .gitignore), so a checkout without it falls back to Faruma, when the device has it
  * (as "Faruma" or "A_Faruma"; we don't serve that file, as its licence doesn't say we may), and then to
- * Noto Sans Thaana, from /fonts under the SIL Open Font License. Rasmee is the first font everywhere, so Dhivehi
- * typed on an English page (a request, a chat message) uses it too; Rasmee and Noto are enlarged to sit level
- * with the Latin letters.
+ * Noto Sans Thaana, from /fonts under the SIL Open Font License. The site itself is English only; these fonts are
+ * for Dhivehi that people type (a request, a chat message). Rasmee and Noto are enlarged to sit level with Latin.
  * The unicode-range keeps Latin letters and digits in Plus Jakarta Sans. Noto's Thaana letters look small
  * next to Latin at the same size, so they are enlarged; Faruma needs no change.
  */
@@ -457,9 +451,6 @@ footer.foot-band b { color: #fff; }
   unicode-range: U+060C, U+061B-061C, U+061F, U+0780-07B1, U+200C-200F, U+FDF2, U+FDFD; }
 @font-face { font-family: "IH Thaana"; font-weight: 700; src: url(/fonts/noto-sans-thaana/noto-sans-thaana-thaana-700-normal.woff2) format("woff2"); size-adjust: 118%; font-display: swap;
   unicode-range: U+060C, U+061B-061C, U+061F, U+0780-07B1, U+200C-200F, U+FDF2, U+FDFD; }
-:root:lang(dv) body { font-family: "IH Rasmee", "IH Faruma", "IH Thaana", "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif; line-height: 1.75; }
-:root:lang(dv) h1, :root:lang(dv) h2, :root:lang(dv) h3 { letter-spacing: 0; line-height: 1.5; }
-:root:lang(dv) .logo { font-family: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif; }
 /* arrows that point "forward" turn round in right-to-left pages */
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 

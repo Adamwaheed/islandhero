@@ -131,18 +131,13 @@ Every SMS code costs money, so `/api/otp` has layered limits (see `LIMITS` in `s
 
 The limits are checked and the code is recorded in one synchronous step, so a burst of parallel calls can't slip past them. Blocked attempts are logged as `[otp blocked]`.
 
-### Languages (English and Dhivehi)
+### Language
 
-All interface text lives in `src/lib/i18n/en.ts` and `src/lib/i18n/dv.ts`. TypeScript fails the build if a key is missing from either file, so add new text to both. The header button switches language and remembers it in a `lang` cookie; the server renders the page in that language, right to left for Dhivehi.
-
-- **Dhivehi wording** is a draft that needs a native speaker's review before going live. Edit only the text in `dv.ts`.
-- **Server error messages** stay in English in the API; `SERVER_ERRORS` (en.ts) and `DV_SERVER_ERRORS` (dv.ts) map them for the browser. Add any new message to both lists.
-- **Font:** Faruma when the visitor's device has it, otherwise Noto Sans Thaana (SIL Open Font License, `public/fonts/noto-sans-thaana`). Faruma itself is not served: the copy we were offered carries a copyright line and no licence.
-- **Not translated yet:** Telegram alerts and SMS (a Thaana SMS fits about 70 characters instead of 160, so it costs more), and island names.
+The interface is English only. All its text lives in `src/lib/i18n/en.ts`. (A Dhivehi version was removed; `src/lib/i18n` keeps the structure to add a language again.) Dhivehi that people type, in requests and chats, is shown in AK Rasmee when the site has that font (it is licensed and not in this repository), otherwise Faruma from the device or Noto Sans Thaana (`public/fonts/noto-sans-thaana`).
 
 ### Phone helpers, red warnings and escalation
 
-Heroes choose how they help when they join: **in person** (on their island) and/or **by phone** (from anywhere), with an optional self-declared role (counsellor, doctor, nurse / health worker, psychologist, pharmacist, social worker, story teller for children, Islamic sheikh) and the languages they can help in (Dhivehi, English, Bengali, Hindi, Nepali). To add a role or language: `ROLES`/`LANGS` and `ROLE_WORD` in `src/lib/heroes.ts`, plus the labels in `src/lib/i18n/en.ts` and `dv.ts`. In Telegram, `/phone` and `/inperson` switch each on or off and `/status` shows both.
+Heroes choose how they help when they join: **in person** (on their island) and/or **by phone** (from anywhere), with an optional self-declared role (counsellor, doctor, nurse / health worker, psychologist, pharmacist, social worker, story teller for children, Islamic sheikh) and the languages they can help in (Dhivehi, English, Bengali, Hindi, Nepali). To add a role or language: `ROLES`/`LANGS` and `ROLE_WORD` in `src/lib/heroes.ts`, plus the labels in `src/lib/i18n/en.ts`. In Telegram, `/phone` and `/inperson` switch each on or off and `/status` shows both.
 
 - **Normal times:** a request goes to the Heroes of that island. "Someone to talk to" goes to phone helpers anywhere; "Story for a child" goes to story tellers, then other phone helpers. Where there are none, both go to the Heroes of that island.
 - **Red warning** (set in the admin area, under Weather): new requests go to phone helpers only, with "don't go outside, call them now". They are held for in-person Heroes and sent to them, marked "the storm has eased", within a minute of the warning dropping below red.
